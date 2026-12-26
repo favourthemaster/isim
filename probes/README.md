@@ -31,3 +31,11 @@ python3 isim/tools/flutter_shader_registry.py \
 ```
 
 The script writes only the digests and generated source text, never the Apple library bytes.
+
+`metal_registry_probe.m` checks that an unknown compiled `MTLB` passed to `newLibraryWithData:error:` fails with
+`MTLLibraryErrorUnsupported` and a digest-bearing message, and that non-library data is rejected. Build it like the
+CoreVideo probe, linking `-framework Dispatch` alternatives with `-lswiftDispatch`:
+`-lswiftDispatch -framework Foundation -framework Metal`.
+
+The stock Flutter counter run itself exercises the three registered libraries (entity, modern, framebuffer_blend),
+real MSL compilation, pipelines, rasterization and presentation.
