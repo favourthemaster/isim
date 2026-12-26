@@ -61,6 +61,8 @@ module Darwin [system] [extern_c] {
     header "malloc/malloc.h"
     header "mach/mach.h"
     header "mach/mach_time.h"
+    header "mach/kern_return.h"
+    header "mach/mach_types.h"
     export *
   }
   export *

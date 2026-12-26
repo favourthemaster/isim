@@ -106,8 +106,8 @@ class Swift:
     def link(self, name, objs, args=(), implicit=(), minos="15.0"):
         """libNAME.dylib in /usr/lib/swift"""
         lib = dylib(name)
-        args = list(args)
-        from .graph import link_deps
+        from .graph import link_deps, core_link
+        args = core_link(list(args))
         self.n.build(lib, [self.c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", minos, "0", "-dylib",
                            "-install_name", f"/usr/lib/swift/lib{name}.dylib", "-o", lib, *objs, "-L", f"{SDK}/usr/lib",
                            "-L", LIB, "-F", f"{SDK}/System/Library/Frameworks", *args],
@@ -626,6 +626,18 @@ class Swift:
             outs += [mod(m), self.link(f"swift{m}", objs, link_args, minos="17.0")]
             for fw, fw_link, overlay in objc_frameworks.get(m, []):
                 outs += swift_framework(c, fw, fw_link, overlay_name=overlay)
+        # Foundation.framework: a wrapper re-exporting the C/ObjC implementation (FoundationCore.framework) and the
+        # Swift Foundation overlay, so stock Swift binaries that only link -framework Foundation find Swift symbols.
+        from .graph import core_link  # noqa: F401 (used by swift_framework/frameworks above)
+        foundation_fw = f"{SDK}/System/Library/Frameworks/Foundation.framework/Foundation"
+        foundation_core = f"{SDK}/System/Library/Frameworks/FoundationCore.framework/FoundationCore"
+        outs += c.n.build(foundation_fw, [c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", "17.0", "0", "-dylib",
+                                          "-install_name", "/System/Library/Frameworks/Foundation.framework/Foundation",
+                                          "-o", foundation_fw, "-syslibroot", SDK, f"-L{SDK}/usr/lib",
+                                          f"-F{SDK}/System/Library/Frameworks", "-lSystem", "-lobjc",
+                                          "-reexport_library", foundation_core, "-reexport_library", dylib("swiftFoundation")],
+                              inputs=[foundation_core, dylib("swiftFoundation")],
+                              implicit=[foundation_core, dylib("swiftFoundation")], desc="LINK Foundation.framework")
         # stock Swift autolink compatibility libraries: /usr/lib/swift/libswiftCoreFoundation.dylib and
         # libswiftDataDetection.dylib are loaded by Swift binaries built against Apple's SDK even when isim's
         # Foundation overlay implements the functionality; each carries the force-load marker the autolink names.
@@ -647,6 +659,23 @@ class Swift:
                        inputs=[dylib("swiftCoreFoundation")],
                        implicit=[dylib("swiftCoreFoundation"), f"{SDK}/System/Library/Frameworks/Foundation.framework/Foundation"],
                        desc="LINK CoreFoundation.framework")
+        # Apple's Xcode links Swift-only frameworks (DeviceActivity, FamilyControls, ManagedSettings, Charts,
+        # Combine, ...) as /System/Library/Frameworks/<Name>.framework/<Name>; provide a wrapper binary for each
+        # overlay module that does not already have a framework here, re-exporting its /usr/lib/swift dylib.
+        from .graph import FRAMEWORKS
+        existing_frameworks = {entry[0] for entry in FRAMEWORKS + SWIFT_FRAMEWORKS}
+        nonframework_modules = {"ObjectiveC", "Dispatch", "FoundationEssentials", "simd", "os", "_CKShareMetadata"}
+        overlay_modules = [line.split("#")[0].split()[0] for line in OVERLAYS.strip().splitlines() if line.split("#")[0].strip()]
+        for m in overlay_modules:
+            if m in existing_frameworks or m in nonframework_modules:
+                continue
+            fw_lib = f"{SDK}/System/Library/Frameworks/{m}.framework/{m}"
+            overlay = dylib(f"swift{m}")
+            outs += c.n.build(fw_lib, [c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", "17.0", "0", "-dylib",
+                                      "-install_name", f"/System/Library/Frameworks/{m}.framework/{m}", "-o", fw_lib,
+                                      "-syslibroot", SDK, f"-L{SDK}/usr/lib", f"-F{SDK}/System/Library/Frameworks",
+                                      "-lSystem", "-lobjc", "-reexport_library", overlay],
+                              inputs=[overlay], implicit=[overlay], desc=f"LINK {m}.framework")
         # MapKit's offline basemap: land shapes from Natural Earth (public domain; tools/make-land.py)
         for f in ("land-50m.bin", "land-10m.bin"):
             act.copy_if_changed(os.path.join(c.root, "data/maps", f), os.path.join(c.root, SDK, "usr/share/isim/maps", f))

@@ -309,6 +309,18 @@ GUEST_CFLAGS = ["-target", f"x86_64-apple-ios{MINOS}-simulator", "-nostdlibinc",
                 "-fno-stack-protector", *C_WERROR]
 
 
+def core_link(args):
+    """Internal libraries link the C Foundation implementation directly (FoundationCore.framework); the public
+    Foundation.framework binary built with the Swift overlays re-exports it and libswiftFoundation."""
+    out, i = [], 0
+    while i < len(args):
+        if args[i] == "-framework" and i + 1 < len(args) and args[i + 1] == "Foundation":
+            out += ["-framework", "FoundationCore"]; i += 2
+        else:
+            out.append(args[i]); i += 1
+    return out
+
+
 def link_deps(args):
     """the SDK files a link line reads (-framework X, -lX)"""
     deps, prev = [], None
@@ -340,7 +352,7 @@ def swift_framework(c, name, link, overlay_name=None):
     """<name>.framework for a Swift overlay with an Objective-C interface (SWIFT_FRAMEWORKS): re-exports libswift<name>
     (or the overlay named third in the entry: MobileCoreServices re-exports UniformTypeIdentifiers)"""
     link = link.split() if isinstance(link, str) else link
-    link = [a.replace("@SWIFT@", f"{SDK}/usr/lib/swift") for a in link]   # @SWIFT@: the overlays' directory
+    link = core_link([a.replace("@SWIFT@", f"{SDK}/usr/lib/swift") for a in link])   # @SWIFT@: the overlays' directory
     lib, overlay = f"{FW}/{name}.framework/{name}", f"{SDK}/usr/lib/swift/libswift{overlay_name or name}.dylib"
     objs = framework_objs(c, name)
     return c.n.build(lib, [c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", "17.0", "0", "-dylib",   # like the overlays
@@ -366,11 +378,20 @@ def frameworks(c):
         objs = framework_objs(c, name)
         if not objs:
             continue                                           # headers only (CoreFoundation binary is built with the overlays)
-        lib = f"{FW}/{name}.framework/{name}"
+        link = core_link(link)
+        if name == "Foundation":   # the C/ObjC core; Foundation.framework itself is a wrapper built with the overlays
+            os.makedirs(os.path.join(c.root, FW, "FoundationCore.framework"), exist_ok=True)
+            lib = f"{FW}/FoundationCore.framework/FoundationCore"
+            install_name = "/System/Library/Frameworks/FoundationCore.framework/FoundationCore"
+            desc = "LINK FoundationCore.framework"
+        else:
+            lib = f"{FW}/{name}.framework/{name}"
+            install_name = f"/System/Library/Frameworks/{name}.framework/{name}"
+            desc = f"LINK {name}.framework"
         dylibs += n.build(lib, [c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", MINOS, "0", "-dylib",
-                                "-install_name", f"/System/Library/Frameworks/{name}.framework/{name}", "-o", lib, *objs,
+                                "-install_name", install_name, "-o", lib, *objs,
                                 f"-L{SDK}/usr/lib", f"-F{FW}", "-lSystem", "-lobjc", *link],
-                          inputs=objs, implicit=link_deps(["-lSystem", "-lobjc", *link]), desc=f"LINK {name}.framework")
+                          inputs=objs, implicit=link_deps(["-lSystem", "-lobjc", *link]), desc=desc)
         if name == "IOKit":   # stock binaries link the versioned path /IOKit.framework/Versions/A/IOKit
             versioned = f"{FW}/IOKit.framework/Versions/A/IOKit"
             dylibs += n.build(versioned, ["sh", "-c", f"mkdir -p '{FW}/IOKit.framework/Versions/A' && ln -sfn ../../IOKit '{versioned}'"],
@@ -402,9 +423,9 @@ def tools(c):
     # xctest: the runner for test bundles (isim test)
     xc = f"{SDK}/usr/bin/xctest"
     outs += c.n.build(xc, [*c.act("reldeps", f"{xc}.d", "--"), f"{OUT}/bin/isim", "cc", "-O1", "-g", "-MD", "-MF", f"{xc}.d",
-                           "frameworks/XCTest/runner/xctest.m", "-o", xc, "-framework", "Foundation", "-framework", "XCTest"],
+                           "frameworks/XCTest/runner/xctest.m", "-o", xc, "-framework", "FoundationCore", "-framework", "XCTest"],
                       inputs=["frameworks/XCTest/runner/xctest.m"],
-                      implicit=[f"{OUT}/bin/isim", "tbds", *link_deps(["-framework", "Foundation", "-framework", "XCTest"])],
+                      implicit=[f"{OUT}/bin/isim", "tbds", *link_deps(["-framework", "FoundationCore", "-framework", "XCTest"])],
                       order_only=c.header_stamps, desc="CC xctest", rule="cc")
     c.n.phony("tools", outs)
 
