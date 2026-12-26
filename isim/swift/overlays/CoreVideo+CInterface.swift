@@ -169,14 +169,44 @@ public func _c_CVPixelBufferRetain(_ b: UnsafeMutableRawPointer?) -> UnsafeMutab
     return b
 }
 @_cdecl("CVPixelBufferRelease") public func _c_CVPixelBufferRelease(_ b: UnsafeMutableRawPointer?) { if let b { Unmanaged<CVBuffer>.fromOpaque(b).release() } }
-/* CVBufferRetain / CVBufferRelease are in frameworks/CoreVideo/CVMetalTextureCache.m: a CVMetalTextureRef is an
-   Objective-C object there, while pixel buffers are Swift CVBuffer objects; these Swift helpers serve the latter. */
-@_cdecl("isim_swift_cvbuffer_retain") public func _isim_swift_cvbuffer_retain(_ b: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? {
-    if let b { _ = Unmanaged<CVBuffer>.fromOpaque(b).retain() }
+/* CVBufferRetain / CVBufferRelease serve both Swift CVBuffer pixel buffers and CoreVideo framework's Objective-C
+   CVMetalTexture wrappers (frameworks/CoreVideo/CVMetalTextureCache.m registers its live wrappers here). The C
+   symbols stay exported by libswiftCoreVideo, as in earlier releases. */
+private let metalWrapperLock = NSLock()
+private var metalWrappers = Set<UInt>()
+
+@_cdecl("isim_cvbuffer_register_metal_wrapper")
+public func _isim_cvbuffer_register_metal_wrapper(_ b: UnsafeMutableRawPointer?) {
+    guard let b else { return }
+    metalWrapperLock.lock(); metalWrappers.insert(UInt(bitPattern: b)); metalWrapperLock.unlock()
+}
+@_cdecl("isim_cvbuffer_unregister_metal_wrapper")
+public func _isim_cvbuffer_unregister_metal_wrapper(_ b: UnsafeMutableRawPointer?) {
+    guard let b else { return }
+    metalWrapperLock.lock(); metalWrappers.remove(UInt(bitPattern: b)); metalWrapperLock.unlock()
+}
+private func isMetalWrapper(_ b: UnsafeMutableRawPointer) -> Bool {
+    metalWrapperLock.lock(); defer { metalWrapperLock.unlock() }
+    return metalWrappers.contains(UInt(bitPattern: b))
+}
+@_cdecl("CVBufferRetain")
+public func _c_CVBufferRetain(_ b: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? {
+    guard let b else { return nil }
+    if isMetalWrapper(b) {
+        _ = Unmanaged<AnyObject>.fromOpaque(b).retain()
+    } else {
+        _ = Unmanaged<CVBuffer>.fromOpaque(b).retain()
+    }
     return b
 }
-@_cdecl("isim_swift_cvbuffer_release") public func _isim_swift_cvbuffer_release(_ b: UnsafeMutableRawPointer?) {
-    if let b { Unmanaged<CVBuffer>.fromOpaque(b).release() }
+@_cdecl("CVBufferRelease")
+public func _c_CVBufferRelease(_ b: UnsafeMutableRawPointer?) {
+    guard let b else { return }
+    if isMetalWrapper(b) {
+        Unmanaged<AnyObject>.fromOpaque(b).release()
+    } else {
+        Unmanaged<CVBuffer>.fromOpaque(b).release()
+    }
 }
 
 @_cdecl("CVBufferSetAttachment")
