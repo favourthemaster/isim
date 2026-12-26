@@ -58,7 +58,7 @@ public enum FamilyControlsError: Int, Error, CustomNSError, LocalizedError, Send
     }
 }
 
-public class AuthorizationCenter: ObservableObject, @unchecked Sendable {
+public final class AuthorizationCenter: ObservableObject, @unchecked Sendable {
     public static let shared = AuthorizationCenter()
     @Published public private(set) var authorizationStatus: AuthorizationStatus
 
