@@ -639,14 +639,14 @@ class Swift:
         # /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (and the Swift overlay it re-exports)
         cf_fw = f"{SDK}/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
         cfo = f"{SW}/obj/compat/CoreFoundation.shim.o"
-        outs.append(c.n.build(cf_fw, [c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", "17.0", "0", "-dylib",
-                                      "-install_name", "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
-                                      "-o", cf_fw, "-syslibroot", SDK, "-L", f"{SDK}/usr/lib", "-F", f"{SDK}/System/Library/Frameworks",
-                                      "-lSystem", "-lobjc", "-reexport_framework", "Foundation",
-                                      "-reexport_library", dylib("swiftCoreFoundation")],
-                           inputs=[dylib("swiftCoreFoundation")],
-                           implicit=[dylib("swiftCoreFoundation"), f"{SDK}/System/Library/Frameworks/Foundation.framework/Foundation"],
-                           desc="LINK CoreFoundation.framework"))
+        outs += c.n.build(cf_fw, [c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", "17.0", "0", "-dylib",
+                                  "-install_name", "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+                                  "-o", cf_fw, "-syslibroot", SDK, "-L", f"{SDK}/usr/lib", "-F", f"{SDK}/System/Library/Frameworks",
+                                  "-lSystem", "-lobjc", "-reexport_framework", "Foundation",
+                                  "-reexport_library", dylib("swiftCoreFoundation")],
+                       inputs=[dylib("swiftCoreFoundation")],
+                       implicit=[dylib("swiftCoreFoundation"), f"{SDK}/System/Library/Frameworks/Foundation.framework/Foundation"],
+                       desc="LINK CoreFoundation.framework")
         # MapKit's offline basemap: land shapes from Natural Earth (public domain; tools/make-land.py)
         for f in ("land-50m.bin", "land-10m.bin"):
             act.copy_if_changed(os.path.join(c.root, "data/maps", f), os.path.join(c.root, SDK, "usr/share/isim/maps", f))

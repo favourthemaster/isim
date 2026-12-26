@@ -68,7 +68,8 @@ jobs:
             bash -c 'python3 isim/build.py ci build && python3 isim/build.py package 0.36.0-flutter1'
       - name: File ownership
         if: always()
-        run: sudo chown -R "$(id -u):$(id -g)" isim/out isim/dist third_party
+        run: |
+          for d in isim/out isim/dist third_party; do [ -e "$d" ] && sudo chown -R "$(id -u):$(id -g)" "$d" || true; done
       - name: Third-party sources (save)
         if: ${{ !cancelled() && steps.third-party.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v5
@@ -85,7 +86,7 @@ jobs:
             !isim/out/test-*
           key: build-isim-flutter-compat-${{ github.sha }}
       - name: Upload patched isim release
-        if: ${{ !cancelled() }}
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: isim-flutter-release
