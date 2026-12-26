@@ -16,3 +16,18 @@ ISIM_DATA=$(mktemp -d) <isim>/bin/isim-runtime --root "$SDK" ./corevideo_probe
 ```
 
 It prints `PASS:` for each check and exits 0 when all pass.
+
+## Regenerating the Flutter shader registry
+
+With a stock Flutter 3.38.5 `Flutter.framework/Flutter` (x86_64 simulator slice) and the matching Flutter SDK
+checkout (for its open-source Impeller shader inputs and cached `impellerc`):
+
+```sh
+python3 isim/tools/flutter_shader_registry.py \
+  --flutter-root /path/to/flutter \
+  --impellerc /path/to/flutter/bin/cache/artifacts/engine/linux-x64/impellerc \
+  --framework /path/to/Runner.app/Frameworks/Flutter.framework/Flutter \
+  --out isim/frameworks/Metal/FlutterShaderRegistry.inc
+```
+
+The script writes only the digests and generated source text, never the Apple library bytes.
