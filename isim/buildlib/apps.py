@@ -1250,6 +1250,12 @@ def _(a):
                name="SpriteKitObjCTest")
 
 
+@app("tests/corevideo", products=["CoreVideoTest.app"])
+def _(a):
+    a.objc_app(["main.m"], "Info.plist", ["-framework", "Foundation", "-framework", "CoreVideo", "-framework", "Metal"],
+               name="CoreVideoTest")
+
+
 @app("tests/metal-objc", products=["MetalObjCTest.app"], extra_inputs=["tests/metal-objc/Shaders.metal"])   # issue #328
 def _(a):
     b = a.objc_app(["main.m"], "Info.plist", ["-framework", "UIKit", "-framework", "Foundation", "-framework", "Metal"], name="MetalObjCTest")
