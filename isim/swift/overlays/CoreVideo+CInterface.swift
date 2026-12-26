@@ -169,8 +169,15 @@ public func _c_CVPixelBufferRetain(_ b: UnsafeMutableRawPointer?) -> UnsafeMutab
     return b
 }
 @_cdecl("CVPixelBufferRelease") public func _c_CVPixelBufferRelease(_ b: UnsafeMutableRawPointer?) { if let b { Unmanaged<CVBuffer>.fromOpaque(b).release() } }
-@_cdecl("CVBufferRetain") public func _c_CVBufferRetain(_ b: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? { _c_CVPixelBufferRetain(b) }
-@_cdecl("CVBufferRelease") public func _c_CVBufferRelease(_ b: UnsafeMutableRawPointer?) { _c_CVPixelBufferRelease(b) }
+/* CVBufferRetain / CVBufferRelease are in frameworks/CoreVideo/CVMetalTextureCache.m: a CVMetalTextureRef is an
+   Objective-C object there, while pixel buffers are Swift CVBuffer objects; these Swift helpers serve the latter. */
+@_cdecl("isim_swift_cvbuffer_retain") public func _isim_swift_cvbuffer_retain(_ b: UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? {
+    if let b { _ = Unmanaged<CVBuffer>.fromOpaque(b).retain() }
+    return b
+}
+@_cdecl("isim_swift_cvbuffer_release") public func _isim_swift_cvbuffer_release(_ b: UnsafeMutableRawPointer?) {
+    if let b { Unmanaged<CVBuffer>.fromOpaque(b).release() }
+}
 
 @_cdecl("CVBufferSetAttachment")
 public func _c_CVBufferSetAttachment(_ b: UnsafeRawPointer, _ key: UnsafeRawPointer, _ value: UnsafeRawPointer, _ mode: UInt32) {

@@ -4,7 +4,43 @@
 #import <CoreVideo/CVMetalTextureCache.h>
 #import <CoreVideo/CVPixelBuffer.h>
 #import <Foundation/Foundation.h>
+#include <pthread.h>
 #include <string.h>
+
+/* CVMetalTextureRef objects are Objective-C objects in isim, while CVPixelBufferRef is a Swift CVBuffer. CoreVideo's
+ * shared CVBufferRetain/Release functions are defined here so they can release whichever kind of object they are
+ * given; pixel buffers are forwarded to the Swift overlay helpers. */
+extern void *isim_swift_cvbuffer_retain(void *b);
+extern void isim_swift_cvbuffer_release(void *b);
+static pthread_mutex_t metal_wrappers_lock = PTHREAD_MUTEX_INITIALIZER;
+static void *metal_wrappers[128];     /* live CVMetalTextureRef pointers (checked without dereferencing) */
+static int wrapper_registered(void *p) {
+    int found = 0;
+    pthread_mutex_lock(&metal_wrappers_lock);
+    for (size_t i = 0; i < sizeof metal_wrappers / sizeof *metal_wrappers; i++) if (metal_wrappers[i] == p) { found = 1; break; }
+    pthread_mutex_unlock(&metal_wrappers_lock);
+    return found;
+}
+static void wrapper_register(void *p) {
+    pthread_mutex_lock(&metal_wrappers_lock);
+    for (size_t i = 0; i < sizeof metal_wrappers / sizeof *metal_wrappers; i++) if (!metal_wrappers[i]) { metal_wrappers[i] = p; break; }
+    pthread_mutex_unlock(&metal_wrappers_lock);
+}
+static void wrapper_unregister(void *p) {
+    pthread_mutex_lock(&metal_wrappers_lock);
+    for (size_t i = 0; i < sizeof metal_wrappers / sizeof *metal_wrappers; i++) if (metal_wrappers[i] == p) { metal_wrappers[i] = NULL; break; }
+    pthread_mutex_unlock(&metal_wrappers_lock);
+}
+CVBufferRef CVBufferRetain(CVBufferRef buffer) {
+    if (!buffer) return NULL;
+    if (wrapper_registered((void *)buffer)) return (CVBufferRef)CFRetain((CFTypeRef)buffer);
+    return (CVBufferRef)isim_swift_cvbuffer_retain((void *)buffer);
+}
+void CVBufferRelease(CVBufferRef buffer) {
+    if (!buffer) return;
+    if (wrapper_registered((void *)buffer)) { CFRelease((CFTypeRef)buffer); return; }
+    isim_swift_cvbuffer_release((void *)buffer);
+}
 
 enum {
     ISIM_CV_METAL_TEXTURE_CACHE_TYPE_ID = 0x43564D43,   // 'CVMC'
@@ -41,9 +77,11 @@ enum {
     if (!(self = [super init])) return nil;
     _texture = texture;
     _pixelBuffer = pixelBuffer ? CVPixelBufferRetain(pixelBuffer) : NULL;
+    wrapper_register((__bridge void *)self);
     return self;
 }
 - (void)dealloc {
+    wrapper_unregister((__bridge void *)self);
     if (_pixelBuffer) CVPixelBufferRelease(_pixelBuffer);
 }
 - (CFTypeID)_isimCFTypeID { return ISIM_CV_METAL_TEXTURE_TYPE_ID; }
