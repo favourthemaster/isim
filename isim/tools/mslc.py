@@ -691,10 +691,10 @@ def compile(sources, out, includes=(), defines=(), optimize=True, keep=None, ins
             else:
                 expanded.append(src)
         sources = expanded
-        units, objs = [], []
         common = ["-x", "c++", "-std=c++20", "-nostdinc++", "-fno-exceptions", "-fno-rtti", "-fvisibility=hidden",
                   "-Wno-unknown-attributes", "-Wno-unknown-pragmas", "-Wno-unused-command-line-argument", "-fno-objc-arc"]
-        for n, src in enumerate(sources):
+        def compile_unit(item):
+            n, src = item
             pp = run(cc + ["-E", "-x", "c++", "-nostdinc", "-nostdinc++", "-I", pre, "-I", os.path.dirname(os.path.abspath(src)),
                            *[f"-I{d}" for d in includes], "-D__METAL_VERSION__=310", "-D__METAL_IOS__=1", "-D__METAL__=1",
                            *[f"-D{d}" for d in defines], "-Wno-unused-command-line-argument", src], f"preprocessing {os.path.basename(src)}")
@@ -704,8 +704,19 @@ def compile(sources, out, includes=(), defines=(), optimize=True, keep=None, ins
                 f.write("#include <__isim_metal.h>\n" + u.text + wrappers(u))
             obj = cpp[:-4] + ".o"
             run(cc + ["-c", *common, "-O2" if optimize else "-O0", "-I", shim, cpp, "-o", obj], f"compiling {os.path.basename(src)}")
-            units.append(u)
-            objs.append(obj)
+            return n, u, obj
+        # Metal libraries with many independent shaders (the stock Flutter engine's bundles carry dozens) compile
+        # their translation units in parallel; order is kept for the function table and the reported names.
+        workers = max(1, min(len(sources), os.cpu_count() or 4))
+        if workers > 1:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                built = list(pool.map(compile_unit, enumerate(sources)))
+        else:
+            built = [compile_unit(item) for item in enumerate(sources)]
+        built.sort(key=lambda b: b[0])
+        units = [u for _, u, _ in built]
+        objs = [obj for _, _, obj in built]
         tab = os.path.join(work, "library.cpp")
         with open(tab, "w") as f:
             f.write(table(units))

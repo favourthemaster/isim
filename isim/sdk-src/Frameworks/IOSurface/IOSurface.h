@@ -5,7 +5,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <mach/kern_return.h>
-#if !defined(__swift__)
 __BEGIN_DECLS
 #define IOS_EXPORT extern __attribute__((visibility("default")))
 #define IOS_BRIDGED_TYPE(type) __attribute__((objc_bridge(type)))
@@ -37,4 +36,3 @@ IOS_EXPORT kern_return_t IOSurfaceDecrementUseCount(IOSurfaceRef buffer);
 IOS_EXPORT kern_return_t IOSurfaceLock(IOSurfaceRef buffer, uint32_t options, uint32_t * _Nullable seed);
 IOS_EXPORT kern_return_t IOSurfaceUnlock(IOSurfaceRef buffer, uint32_t options, uint32_t * _Nullable seed);
 __END_DECLS
-#endif
