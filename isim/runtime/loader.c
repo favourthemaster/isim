@@ -40,7 +40,7 @@
 
 #define MAX_SEGS 32
 #define MAX_DEPS 64
-#define MAX_IMAGES 128
+#define MAX_IMAGES 512
 
 struct image {
     char *path;
@@ -55,6 +55,7 @@ struct image {
     struct image *deps[MAX_DEPS];        /* NULL when the dependency is a host library */
     const struct host_lib *host_deps[MAX_DEPS];
     int dep_reexport[MAX_DEPS];
+    int dep_weak[MAX_DEPS];              /* LC_LOAD_WEAK_DYLIB: missing library is allowed (symbols bind to 0) */
     const char *rpaths[16]; int nrpaths;
     const struct dyld_info_command *dyld_info;
     const struct linkedit_data_command *chained, *exports;
@@ -265,6 +266,7 @@ static uint64_t resolve(struct image *im, int ordinal, const char *sym, int weak
     uint64_t a = 0; int found = 0; const char *from = "flat namespace";
     if (ordinal > 0 && ordinal <= im->ndeps) {
         from = im->dep_names[ordinal - 1];
+        if (!im->deps[ordinal - 1] && !im->host_deps[ordinal - 1] && im->dep_weak[ordinal - 1]) return 0;
         if (im->deps[ordinal - 1]) found = image_export(im->deps[ordinal - 1], sym, &a, 0);
         else if (im->host_deps[ordinal - 1]) {
             const struct shim *s = host_lib_lookup(im->host_deps[ordinal - 1], sym);
@@ -501,6 +503,7 @@ static struct image *map_image(const char *path, int want_type) {
         case LC_LOAD_DYLIB: case LC_LOAD_WEAK_DYLIB: case LC_REEXPORT_DYLIB: case LC_LOAD_UPWARD_DYLIB:
             if (im->ndeps < MAX_DEPS) {
                 im->dep_reexport[im->ndeps] = c->cmd == LC_REEXPORT_DYLIB;
+                im->dep_weak[im->ndeps] = c->cmd == LC_LOAD_WEAK_DYLIB;
                 im->dep_names[im->ndeps++] = (const char *)c + ((const struct dylib_command *)c)->name_off;
             }
             break;
@@ -510,6 +513,9 @@ static struct image *map_image(const char *path, int want_type) {
         case LC_DYLD_EXPORTS_TRIE: im->exports = (const void *)c; break;
         case LC_MAIN: im->entry = (const void *)c; break;
         case LC_BUILD_VERSION: platform = ((const struct build_version_command *)c)->platform; im->sdk = ((const struct build_version_command *)c)->sdk; break;
+        case LC_VERSION_MIN_IPHONEOS:
+            /* older Xcode/pod binaries (no LC_BUILD_VERSION): an x86_64 iOS binary is a simulator build */
+            platform = PLATFORM_IOSSIMULATOR; im->sdk = ((const struct version_min_command *)c)->sdk; break;
         }
         lc += c->cmdsize;
     }
@@ -555,7 +561,10 @@ static struct image *load_image(const char *path, int want_type) {
             char *full = expand_path(im, name);
             if (full) dep = find_loaded(NULL, full);
             if (!dep && full) dep = load_image(full, MH_DYLIB);
-            if (!dep) isim_fatal("Library not loaded: %s\n  referenced from: %s\n  looked at: %s", name, im->path, full ? full : "(no rpath match)");
+            if (!dep) {
+                if (im->dep_weak[i]) { free(full); continue; }       /* weak-linked framework absent at runtime */
+                isim_fatal("Library not loaded: %s\n  referenced from: %s\n  looked at: %s", name, im->path, full ? full : "(no rpath match)");
+            }
             free(full);
         }
         im->deps[i] = dep;

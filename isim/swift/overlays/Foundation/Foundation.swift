@@ -176,7 +176,9 @@ extension AnyHashable: _ObjectiveCBridgeable {
 extension Set: _ObjectiveCBridgeable {
   public typealias _ObjectiveCType = NSSet
   public func _bridgeToObjectiveC() -> NSSet {
-    let objects = map { Swift._bridgeAnythingToObjectiveC($0) }
+    // iterate directly: stock Swift binaries' Set conformance data can trip Collection.map's witness lookup
+    var objects: [AnyObject] = []
+    for element in self { objects.append(Swift._bridgeAnythingToObjectiveC(element)) }
     return objects.withUnsafeBufferPointer { NSSet(objects: $0.baseAddress, count: $0.count) }
   }
   public static func _forceBridgeFromObjectiveC(_ x: NSSet, result: inout Set?) {

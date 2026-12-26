@@ -18,6 +18,7 @@
 #define LC_DYLD_INFO_ONLY (0x22 | LC_REQ_DYLD)
 #define LC_MAIN (0x28 | LC_REQ_DYLD)
 #define LC_BUILD_VERSION 0x32
+#define LC_VERSION_MIN_IPHONEOS 0x25
 #define LC_DYLD_EXPORTS_TRIE (0x33 | LC_REQ_DYLD)
 #define LC_DYLD_CHAINED_FIXUPS (0x34 | LC_REQ_DYLD)
 #define PLATFORM_IOSSIMULATOR 7
@@ -48,4 +49,5 @@ struct dyld_info_command {
 };
 struct entry_point_command { uint32_t cmd, cmdsize; uint64_t entryoff, stacksize; };
 struct build_version_command { uint32_t cmd, cmdsize, platform, minos, sdk, ntools; };
+struct version_min_command { uint32_t cmd, cmdsize, version, sdk; };
 struct linkedit_data_command { uint32_t cmd, cmdsize, dataoff, datasize; };
