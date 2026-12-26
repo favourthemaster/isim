@@ -1,5 +1,6 @@
 #pragma once
 #include <CoreGraphics/CGBase.h>
+#include <CoreGraphics/CGDataProvider.h>
 __BEGIN_DECLS
 #pragma clang arc_cf_code_audited begin
 #pragma clang assume_nonnull begin
@@ -50,6 +51,7 @@ CG_EXTERN bool CGColorSpaceSupportsOutput(CGColorSpaceRef space) CG_SWIFT_NAME(g
 CG_EXTERN bool CGColorSpaceUsesExtendedRange(CGColorSpaceRef space) CG_SWIFT_NAME(CGColorSpaceUsesExtendedRange(_:));
 /* data: a CFData or a CGDataProvider holding an ICC profile */
 CG_EXTERN CGColorSpaceRef _Nullable CGColorSpaceCreateWithICCData(CFTypeRef _Nullable data) CF_RETURNS_RETAINED CG_SWIFT_NAME(CGColorSpace.init(iccData:));
+CG_EXTERN CGColorSpaceRef _Nullable CGColorSpaceCreateICCBased(size_t nComponents, const CGFloat *_Nullable range, CGDataProviderRef _Nullable profile, CFDictionaryRef _Nullable * _Nullable alternate) CF_RETURNS_RETAINED;
 CG_EXTERN CFDataRef _Nullable CGColorSpaceCopyICCData(CGColorSpaceRef _Nullable space) CF_RETURNS_RETAINED CG_SWIFT_NAME(CGColorSpace.copyICCData(self:));
 CG_EXTERN CGColorSpaceRef _Nullable CGColorSpaceCreateLab(const CGFloat *_Nonnull whitePoint, const CGFloat *_Nullable blackPoint,
                                                           const CGFloat *_Nullable range) CF_RETURNS_RETAINED

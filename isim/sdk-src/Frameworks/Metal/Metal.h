@@ -13,6 +13,7 @@
 #import <Metal/MTLArgument.h>
 #import <Metal/MTLFunctionConstantValues.h>
 #import <Metal/MTLLibrary.h>
+#import <Metal/MTLCaptureManager.h>
 #import <Metal/MTLComputePipeline.h>
 #import <Metal/MTLCommandEncoder.h>
 #import <Metal/MTLComputeCommandEncoder.h>

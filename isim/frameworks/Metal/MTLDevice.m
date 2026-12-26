@@ -88,6 +88,11 @@ static NSUInteger allocated;   /* bytes of buffers and textures alive (currentAl
 - (MTLReadWriteTextureTier)readWriteTextureSupport { return MTLReadWriteTextureTier2; }
 - (MTLArgumentBuffersTier)argumentBuffersSupport { return MTLArgumentBuffersTier1; }
 /* the families whose compute features isim has: non-uniform threadgroups, read-write textures, atomics */
+- (BOOL)supportsFeatureSet:(MTLFeatureSet)featureSet {
+    /* Apple GPU families 1-4 on the CPU: the iOS feature sets through family 4 v2 (versioned families are cumulatively
+       supported, as on a device; family 5 and later are not emulated) */
+    return featureSet <= MTLFeatureSet_iOS_GPUFamily4_v2;
+}
 - (BOOL)supportsFamily:(MTLGPUFamily)family {
     return (family >= MTLGPUFamilyApple1 && family <= MTLGPUFamilyApple4) || family == MTLGPUFamilyCommon1 || family == MTLGPUFamilyCommon2;
 }
@@ -197,6 +202,7 @@ MTL_EXTERN id<MTLDevice> MTLCreateSystemDefaultDevice(void) { return [ISIMMTLDev
     NSUInteger _bufferOffset, _bufferBytesPerRow;
     id<MTLTexture> _parent;
     NSUInteger _relativeLevel, _relativeSlice;
+    IOSurfaceRef _surface;
 }
 @synthesize label;
 static NSUInteger slices_of(MTLTextureDescriptor *d) {
@@ -238,6 +244,24 @@ static NSUInteger slices_of(MTLTextureDescriptor *d) {
     }
     return self;
 }
+- (instancetype)initWithDescriptor:(MTLTextureDescriptor *)d iosurface:(IOSurfaceRef)surface plane:(NSUInteger)plane {
+    if (!(self = [super init])) return nil;
+    if (!surface || plane != 0 || !d.width || !d.height || !d.depth) return nil;
+    if (d.width > IOSurfaceGetWidth(surface) || d.height > IOSurfaceGetHeight(surface)) return nil;
+    isim_mtl_format_info fi = isim_mtl_format(d.pixelFormat);
+    NSUInteger bpp = fi.bytes ? fi.bytes : 4;
+    NSUInteger bpr = IOSurfaceGetBytesPerRow(surface);
+    uint8_t *base = IOSurfaceGetBaseAddress(surface);
+    if (!base || bpr < d.width * bpp) return nil;
+    _d = [d copy];
+    _desc.type = (uint32_t)d.textureType; _desc.format = (uint32_t)d.pixelFormat;
+    _desc.width = (uint32_t)d.width; _desc.height = (uint32_t)d.height; _desc.depth = (uint32_t)d.depth;
+    _desc.array_length = (uint32_t)slices_of(d);
+    _desc.mip_levels = 1;
+    _surface = (IOSurfaceRef)CFRetain(surface);
+    [self layOut:base bytesPerRow:bpr];
+    return self;
+}
 - (instancetype)initViewOf:(ISIMMTLTexture *)parent format:(MTLPixelFormat)f {
     if (!(self = [super init])) return nil;
     _parent = parent; _d = [parent->_d copy]; _d.pixelFormat = f;
@@ -261,7 +285,7 @@ static NSUInteger slices_of(MTLTextureDescriptor *d) {
     _relativeLevel = levels.location; _relativeSlice = slices.location;
     return self;
 }
-- (void)dealloc { if (_storage) { free(_storage); __atomic_sub_fetch(&allocated, _size, __ATOMIC_RELAXED); } }
+- (void)dealloc { if (_storage) { free(_storage); __atomic_sub_fetch(&allocated, _size, __ATOMIC_RELAXED); } if (_surface) CFRelease(_surface); }
 - (id<MTLDevice>)device { return [ISIMMTLDevice shared]; }
 - (id<MTLTexture>)rootResource { return _parent; }
 - (id<MTLTexture>)parentTexture { return _parent; }
@@ -398,6 +422,10 @@ static NSUInteger slices_of(MTLTextureDescriptor *d) {
 - (id<MTLTexture>)newTextureWithDescriptor:(MTLTextureDescriptor *)d {
     if (d.pixelFormat == MTLPixelFormatInvalid || d.sampleCount > 4) return nil;
     return [[ISIMMTLTexture alloc] initWithDescriptor:d buffer:nil offset:0 bytesPerRow:0];
+}
+- (id<MTLTexture>)newTextureWithDescriptor:(MTLTextureDescriptor *)d iosurface:(IOSurfaceRef)surface plane:(NSUInteger)plane {
+    if (d.pixelFormat == MTLPixelFormatInvalid) return nil;
+    return [[ISIMMTLTexture alloc] initWithDescriptor:d iosurface:surface plane:plane];
 }
 - (id<MTLSamplerState>)newSamplerStateWithDescriptor:(MTLSamplerDescriptor *)d {
     return [[ISIMMTLSamplerState alloc] initWithDescriptor:d];

@@ -491,7 +491,7 @@ static void thread_obj_release(void *p) { NSThread *t = (__bridge_transfer NSThr
 @synthesize threadDictionary = _threadDictionary, stackSize = _stackSize, threadPriority = _threadPriority, qualityOfService = _qualityOfService;
 + (void)initialize { if (self == [NSThread class]) pthread_key_create(&thread_key, thread_obj_release); }
 - (instancetype)init {
-    if ((self = [super init])) { _threadDictionary = [NSMutableDictionary dictionary]; _threadPriority = 0.5; _qualityOfService = NSQualityOfServiceDefault; _stackSize = 512 * 1024; }
+    if ((self = [super init])) { _threadDictionary = [NSMutableDictionary dictionary]; _threadPriority = 0.5; _qualityOfService = NSQualityOfServiceDefault; _stackSize = 512 * 1024; if (!_name) _name = @"isim-thread"; }
     return self;
 }
 - (instancetype)initWithTarget:(id)target selector:(SEL)sel object:(id)arg {

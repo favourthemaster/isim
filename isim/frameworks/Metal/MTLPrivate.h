@@ -5,6 +5,7 @@
 #pragma clang diagnostic ignored "-Wobjc-protocol-method-implementation"
 #pragma clang diagnostic ignored "-Wprotocol"
 #import <Metal/Metal.h>
+#include <IOSurface/IOSurface.h>
 
 #include "MTLDispatch.h"
 #include "MTLRaster.h"
@@ -47,6 +48,7 @@ NSError *isim_mtl_error(NSErrorDomain domain, NSInteger code, NSString *message)
 @end
 @interface ISIMMTLTexture ()
 - (nullable instancetype)initWithDescriptor:(MTLTextureDescriptor *)d buffer:(nullable id<MTLBuffer>)buffer offset:(NSUInteger)offset bytesPerRow:(NSUInteger)bpr;
+- (nullable instancetype)initWithDescriptor:(MTLTextureDescriptor *)d iosurface:(IOSurfaceRef)surface plane:(NSUInteger)plane;
 - (instancetype)initViewOf:(ISIMMTLTexture *)parent format:(MTLPixelFormat)f;
 - (instancetype)initViewOf:(ISIMMTLTexture *)parent format:(MTLPixelFormat)f type:(MTLTextureType)type levels:(NSRange)levels slices:(NSRange)slices;
 @end

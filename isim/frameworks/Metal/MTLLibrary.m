@@ -10,6 +10,25 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "FlutterShaderRegistry.inc"
+extern void isim_sha256(const void *data, size_t len, uint8_t out[32]);
+
+static const isim_flutter_shader_entry *flutter_shader_for_data(NSData *data, uint8_t digest_out[32]) {
+    if (data.length < 4 || memcmp(data.bytes, "MTLB", 4) != 0) return NULL;
+    uint8_t digest[32];
+    isim_sha256(data.bytes, data.length, digest);
+    if (digest_out) memcpy(digest_out, digest, 32);
+    for (const isim_flutter_shader_entry *e = isim_flutter_shaders; e->library; e++) {
+        if (e->length == data.length && !memcmp(e->digest, digest, 32)) return e;
+    }
+    return NULL;
+}
+static NSString *digest_hex(const uint8_t digest[32]) {
+    NSMutableString *s = [NSMutableString stringWithCapacity:64];
+    for (int i = 0; i < 32; i++) [s appendFormat:@"%02x", digest[i]];
+    return s;
+}
+
 @interface MTLFunctionConstant ()
 - (instancetype)initWithName:(NSString *)name type:(MTLDataType)type index:(NSUInteger)index;
 @end
@@ -272,12 +291,45 @@ static NSString *metallib_source(NSData *data, NSError **error) {
         NSRange nl = [s rangeOfString:@"\n"];
         return nl.location == NSNotFound ? @"" : [s substringFromIndex:nl.location + 1];
     }
-    if (error) {
-        BOOL apple = data.length >= 4 && !memcmp(data.bytes, "MTLB", 4);
-        *error = isim_mtl_error(MTLLibraryErrorDomain, apple ? MTLLibraryErrorUnsupported : MTLLibraryErrorInternal,
-                                apple ? @"This metallib holds Apple GPU code (built by Xcode), which cannot run on isim; build the app with isim build, "
-                                         "which compiles its Metal sources for the CPU"
-                                      : @"Not a Metal library");
+    if (error) *error = isim_mtl_error(MTLLibraryErrorDomain, MTLLibraryErrorInternal, @"Not a Metal library");
+    return nil;
+}
+
+/* a compiled Metal library: isim's source metallib, or one of the stock Flutter engine's libraries mapped to matching
+ * open-source MSL by digest (unknown Apple GPU code still fails with an explicit unsupported-library error) */
+static int metal_trace_enabled(void) {
+    static int enabled = -1;
+    if (enabled < 0) { const char *v = getenv("ISIM_METAL_TRACE"); enabled = v && *v && strcmp(v, "0") != 0; }
+    return enabled;
+}
+static id<MTLLibrary> compile_metallib_data(NSData *data, NSError **error) {
+    NSString *source = metallib_source(data, NULL);
+    if (source) {
+        if (metal_trace_enabled()) fprintf(stderr, "isim Metal: ISIMMETALLIB %lu bytes\n", (unsigned long)data.length);
+        return compile_source(source, nil, error);
+    }
+    uint8_t digest[32];
+    const isim_flutter_shader_entry *entry = flutter_shader_for_data(data, digest);
+    if (entry) {
+        if (metal_trace_enabled()) fprintf(stderr, "isim Metal: registry match %s %lu bytes %s\n", entry->library, (unsigned long)data.length,
+                                           digest_hex(digest).UTF8String);
+        NSString *msl = [[NSString alloc] initWithBytes:entry->source length:strlen(entry->source) encoding:NSUTF8StringEncoding];
+        id<MTLLibrary> lib = compile_source(msl, nil, error);
+        if (metal_trace_enabled()) fprintf(stderr, "isim Metal: registry compile %s -> %s%s%s\n", entry->library, lib ? "ok" : "FAILED",
+                                           error && *error ? ": " : "", error && *error ? (*error).localizedDescription.UTF8String : "");
+        return lib;
+    }
+    if (metal_trace_enabled()) fprintf(stderr, "isim Metal: unknown library %lu bytes, sha256 %s\n", (unsigned long)data.length, digest_hex(digest).UTF8String);
+    BOOL apple = data.length >= 4 && !memcmp(data.bytes, "MTLB", 4);
+    if (!error) return nil;
+    if (apple) {
+        *error = isim_mtl_error(MTLLibraryErrorDomain, MTLLibraryErrorUnsupported,
+                                [NSString stringWithFormat:@"This metallib holds Apple GPU code (built by Xcode) that is not in isim's "
+                                                           @"known Flutter shader registry (MTLB %lu bytes, SHA-256 %@); it cannot run on the CPU. "
+                                                           @"Build the app with isim build, or add a matching source-backed entry.",
+                                                           (unsigned long)data.length, digest_hex(digest)]);
+    } else {
+        *error = isim_mtl_error(MTLLibraryErrorDomain, MTLLibraryErrorInternal, @"Not a Metal library");
     }
     return nil;
 }
@@ -290,8 +342,7 @@ static id<MTLLibrary> library_at(NSString *path, NSError **error) {
         if (error) *error = isim_mtl_error(MTLLibraryErrorDomain, MTLLibraryErrorFileNotFound, [NSString stringWithFormat:@"%@ was not found", path.lastPathComponent]);
         return nil;
     }
-    NSString *source = metallib_source(data, error);
-    return source ? compile_source(source, nil, error) : nil;
+    return compile_metallib_data(data, error);
 }
 
 @implementation ISIMMTLDevice (Libraries)
@@ -316,8 +367,16 @@ static id<MTLLibrary> library_at(NSString *path, NSError **error) {
         [bytes appendBytes:buffer length:size];
         return true;
     });
-    NSString *source = metallib_source(bytes, error);
-    return source ? compile_source(source, nil, error) : nil;
+    const char *dump = getenv("ISIM_METAL_DUMP_DIR");
+    if (dump && *dump) {   /* test diagnostic: identify compiled libraries passed by a stock engine */
+        uint64_t h = fnv(bytes.bytes, bytes.length, 0xcbf29ce484222325ull);
+        fprintf(stderr, "isim Metal: newLibraryWithData %lu bytes, %016llx (%.4s)\n", (unsigned long)bytes.length,
+                (unsigned long long)h, bytes.length >= 4 ? (const char *)bytes.bytes : "");
+        NSString *path = [[NSString stringWithUTF8String:dump] stringByAppendingPathComponent:
+                          [NSString stringWithFormat:@"%016llx.mtlb", (unsigned long long)h]];
+        [bytes writeToFile:path atomically:YES];
+    }
+    return compile_metallib_data(bytes, error);
 }
 - (id<MTLLibrary>)newLibraryWithSource:(NSString *)source options:(MTLCompileOptions *)options error:(NSError **)error {
     return compile_source(source, options, error);

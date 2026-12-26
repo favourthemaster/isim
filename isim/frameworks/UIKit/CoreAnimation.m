@@ -1,3 +1,4 @@
+#import <objc/message.h>
 /* isim Core Animation: CATransform3D, CALayer (model + presentation layers, layer tree, implicit animations,
  * key paths), the layer renderer and the UIView hooks (3D transforms, masks, shadows, CA animations on a view's
  * own layer). Animations and transactions: CAAnimations.m; layer classes: CALayerKinds.m.
@@ -1075,15 +1076,19 @@ void ca_render_sublayer_list(CALayer *model, CALayer *p) {
 void ca_draw_contents(CALayer *p, CGRect B) {
     id c = p.contents;
     if (!c) return;
-    CGImageRef img = NULL; CGFloat imgScale = p.contentsScale;
+    CGImageRef img = NULL; CGFloat imgScale = p.contentsScale; BOOL releaseImg = NO;
     if ([c isKindOfClass:[UIImage class]]) { img = [(UIImage *)c CGImage]; imgScale = [(UIImage *)c scale]; }
+    else if ([c respondsToSelector:NSSelectorFromString(@"_isimCopyCGImage")]) {
+        img = ((CGImageRef (*)(id, SEL))objc_msgSend)(c, NSSelectorFromString(@"_isimCopyCGImage"));
+        releaseImg = YES;
+    }
     else img = (__bridge CGImageRef)c;
     CGRect px; int h = isim_cg_image_handle(img, &px);
-    if (!h) return;
+    if (!h) { if (releaseImg && img) CGImageRelease(img); return; }
     CGRect cr = p.contentsRect;
     double sx = px.origin.x + cr.origin.x * px.size.width, sy = px.origin.y + cr.origin.y * px.size.height;
     double sw = cr.size.width * px.size.width, sh = cr.size.height * px.size.height;
-    if (sw <= 0 || sh <= 0) return;
+    if (sw <= 0 || sh <= 0) { if (releaseImg && img) CGImageRelease(img); return; }
     double s = imgScale > 0 ? imgScale : 1, iw = sw / s, ih = sh / s;
     NSString *g = p.contentsGravity;
     CGRect d = B;
@@ -1109,6 +1114,7 @@ void ca_draw_contents(CALayer *p, CGRect B) {
     BOOL unit = cc.origin.x <= 0 && cc.origin.y <= 0 && cc.origin.x + cc.size.width >= 1 && cc.origin.y + cc.size.height >= 1;
     if (!scaled || unit || cc.size.width < 0 || cc.size.height < 0) {
         isim_image_draw_part(h, sx, sy, sw, sh, d.origin.x, d.origin.y, d.size.width, d.size.height, nearest, NULL, 0, 1);
+        if (releaseImg && img) CGImageRelease(img);
         return;
     }
     double fx[4] = { 0, fmax(0, cc.origin.x), fmin(1, cc.origin.x + cc.size.width), 1 };
@@ -1125,6 +1131,7 @@ void ca_draw_contents(CALayer *p, CGRect B) {
         if (w <= 0 || hh <= 0 || srcw <= 0 || srch <= 0) continue;
         isim_image_draw_part(h, sx + fx[i] * sw, sy + fy[j] * sh, srcw, srch, dx[i], dy[j], w, hh, nearest, NULL, 0, 1);
     }
+    if (releaseImg && img) CGImageRelease(img);
 }
 
 /* the layer's own appearance in its bounds coordinates; silhouette: no shadow (drawn for the shadow's shape) */

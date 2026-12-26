@@ -17,6 +17,14 @@ __attribute__((constructor)) static void isim_cf_versions(void) {
     if (v > 0) kCFCoreFoundationVersionNumber = NSFoundationVersionNumber = 1000.0 + (v / 10000) * 100 + (v / 100 % 100);
 }
 
+/* ---------------- kCFNull and allocator ---------------- */
+const CFNullRef kCFNull __attribute__((section("__DATA,__data"))) = NULL;
+__attribute__((constructor)) static void isim_cfnull_init(void) { *(CFNullRef *)&kCFNull = (CFNullRef)[NSNull null]; }
+CFAllocatorRef CFAllocatorCreate(CFAllocatorRef allocator, CFAllocatorContext *context) {
+    (void)allocator; (void)context;          /* adapted: isim allocates in the default malloc zone */
+    return kCFAllocatorDefault;
+}
+
 /* ---------------- descriptions ---------------- */
 CFStringRef CFCopyDescription(CFTypeRef cf) { return cf ? (CFStringRef)[[(id)cf description] copy] : NULL; }
 CFStringRef CFCopyTypeIDDescription(CFTypeID t) {
@@ -132,6 +140,11 @@ void CFArrayExchangeValuesAtIndices(CFMutableArrayRef arr, CFIndex a, CFIndex b)
 
 CFTypeID CFDictionaryGetTypeID(void) { return 18; }
 CFDictionaryRef CFDictionaryCreateCopy(CFAllocatorRef a, CFDictionaryRef d) { return (CFDictionaryRef)[[NSDictionary alloc] initWithDictionary:(NSDictionary *)d]; }
+void CFDictionaryApplyFunction(CFDictionaryRef d, CFDictionaryApplierFunction applier, void *context) {
+    if (!d || !applier) return;
+    NSDictionary *nd = (NSDictionary *)d;
+    for (id key in nd) applier((const void *)key, (const void *)nd[key], context);
+}
 CFMutableDictionaryRef CFDictionaryCreateMutable(CFAllocatorRef a, CFIndex cap, const CFDictionaryKeyCallBacks *kc, const CFDictionaryValueCallBacks *vc) {
     return (CFMutableDictionaryRef)[[NSMutableDictionary alloc] initWithCapacity:(NSUInteger)(cap > 0 ? cap : 0)];
 }

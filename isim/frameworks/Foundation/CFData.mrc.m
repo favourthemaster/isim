@@ -5,6 +5,10 @@
 CFTypeID CFDataGetTypeID(void) { return 0x4446; }
 CFDataRef CFDataCreate(CFAllocatorRef a, const UInt8 *bytes, CFIndex len) { return (CFDataRef)[[NSData alloc] initWithBytes:bytes length:(NSUInteger)(len > 0 ? len : 0)]; }
 CFDataRef CFDataCreateCopy(CFAllocatorRef a, CFDataRef d) { return (CFDataRef)[(NSData *)d copy]; }
+CFDataRef CFDataCreateWithBytesNoCopy(CFAllocatorRef a, const UInt8 *bytes, CFIndex len, CFAllocatorRef bytesDeallocator) {
+    (void)bytesDeallocator;
+    return (CFDataRef)[[NSData alloc] initWithBytes:bytes length:(NSUInteger)(len > 0 ? len : 0)];
+}
 CFMutableDataRef CFDataCreateMutable(CFAllocatorRef a, CFIndex cap) { return (CFMutableDataRef)[[NSMutableData alloc] initWithCapacity:(NSUInteger)(cap > 0 ? cap : 0)]; }
 CFIndex CFDataGetLength(CFDataRef d) { return d ? (CFIndex)[(NSData *)d length] : 0; }
 const UInt8 *CFDataGetBytePtr(CFDataRef d) { return d ? [(NSData *)d bytes] : NULL; }
@@ -40,6 +44,12 @@ CFArrayRef CFArrayCreate(CFAllocatorRef a, const void **values, CFIndex n, const
     return (CFArrayRef)[[NSArray alloc] initWithObjects:(id *)values count:(NSUInteger)(n > 0 ? n : 0)];
 }
 CFIndex CFArrayGetCount(CFArrayRef a) { return a ? (CFIndex)[(NSArray *)a count] : 0; }
+void CFArrayApplyFunction(CFArrayRef arr, CFRange r, CFArrayApplierFunction applier, void *context) {
+    if (!arr || !applier) return;
+    CFIndex n = CFArrayGetCount(arr);
+    if (r.location < 0 || r.length < 0 || r.location > n || r.length > n - r.location) return;
+    for (CFIndex i = 0; i < r.length; i++) applier(CFArrayGetValueAtIndex(arr, r.location + i), context);
+}
 const void *CFArrayGetValueAtIndex(CFArrayRef a, CFIndex i) { return (const void *)[(NSArray *)a objectAtIndex:(NSUInteger)i]; }
 CFDictionaryRef CFDictionaryCreate(CFAllocatorRef a, const void **keys, const void **values, CFIndex n, const CFDictionaryKeyCallBacks *kc, const CFDictionaryValueCallBacks *vc) {
     return (CFDictionaryRef)[[NSDictionary alloc] initWithObjects:(id *)values forKeys:(id *)keys count:(NSUInteger)(n > 0 ? n : 0)];

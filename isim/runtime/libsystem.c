@@ -218,6 +218,47 @@ ISIM_GUEST_ABI static uint64_t d_clock_gettime_nsec_np(int clk) {
 }
 #include "mach.inc"      /* Mach: time, task / thread / host information, VM, ports and messages, semaphores */
 
+/* ---------------- setjmp / longjmp (Darwin x86_64 jmp_buf: at least 18 words; registers in the first 8) ---------------- */
+ISIM_GUEST_ABI extern void d_setjmp(void);
+ISIM_GUEST_ABI extern void d_longjmp(void);
+__asm__(
+    ".text\n"
+    ".globl d_setjmp\n"
+    ".type d_setjmp,@function\n"
+    "d_setjmp:\n"
+    "  movq %rbx, 0(%rdi)\n"
+    "  movq %rbp, 8(%rdi)\n"
+    "  movq %r12, 16(%rdi)\n"
+    "  movq %r13, 24(%rdi)\n"
+    "  movq %r14, 32(%rdi)\n"
+    "  movq %r15, 40(%rdi)\n"
+    "  leaq 8(%rsp), %rax\n"
+    "  movq %rax, 48(%rdi)\n"
+    "  movq (%rsp), %rax\n"
+    "  movq %rax, 56(%rdi)\n"
+    "  xorl %eax, %eax\n"
+    "  ret\n"
+    ".size d_setjmp, .-d_setjmp\n"
+    ".globl d_longjmp\n"
+    ".type d_longjmp,@function\n"
+    "d_longjmp:\n"
+    "  movl %esi, %eax\n"
+    "  testl %eax, %eax\n"
+    "  jne 1f\n"
+    "  movl $1, %eax\n"
+    "1:\n"
+    "  movq 0(%rdi), %rbx\n"
+    "  movq 8(%rdi), %rbp\n"
+    "  movq 16(%rdi), %r12\n"
+    "  movq 24(%rdi), %r13\n"
+    "  movq 32(%rdi), %r14\n"
+    "  movq 40(%rdi), %r15\n"
+    "  movq 48(%rdi), %rsp\n"
+    "  movq 56(%rdi), %rdx\n"
+    "  jmp *%rdx\n"
+    ".size d_longjmp, .-d_longjmp\n"
+);
+
 /* ---------------- pthreads (Darwin layouts) ---------------- */
 #define SIG_MUTEX_INIT 0x32AAABA7L
 #define SIG_MUTEX_RECURSIVE_INIT 0x32AAABA2L
@@ -295,7 +336,12 @@ static pthread_cond_t *cond_ready(struct d_cond *c) {
     pthread_mutex_unlock(&cond_init_lock);
     return c->host;
 }
-ISIM_GUEST_ABI static int d_cond_init(struct d_cond *c, const void *attr) { c->sig = SIG_COND_INIT; cond_ready(c); return 0; }
+struct d_condattr { long sig; int clockid; int pad; };
+ISIM_GUEST_ABI static int d_condattr_init(struct d_condattr *a) { a->sig = 0x434F4E41L; a->clockid = CLOCK_REALTIME; return 0; }
+ISIM_GUEST_ABI static int d_condattr_destroy(struct d_condattr *a) { a->sig = 0; return 0; }
+ISIM_GUEST_ABI static int d_pthread_getname_np(pthread_t t, char *buf, size_t len) { return d_errno(pthread_getname_np(t, buf, len)); }
+ISIM_GUEST_ABI static void *d_memcpy_chk(void *d, const void *s, size_t n, size_t dn) { if (n > dn) abort(); return memcpy(d, s, n); }
+ISIM_GUEST_ABI static int d_cond_init(struct d_cond *c, const void *attr) { (void)attr; c->sig = SIG_COND_INIT; cond_ready(c); return 0; }
 ISIM_GUEST_ABI static int d_cond_wait(struct d_cond *c, struct d_mutex *m) { mutex_ready(m); return d_errno(pthread_cond_wait(cond_ready(c), &m->host)); }
 ISIM_GUEST_ABI static int d_cond_timedwait(struct d_cond *c, struct d_mutex *m, const struct timespec *ts) { mutex_ready(m); return d_errno(pthread_cond_timedwait(cond_ready(c), &m->host, ts)); }
 ISIM_GUEST_ABI static int d_cond_signal(struct d_cond *c) { return d_errno(pthread_cond_signal(cond_ready(c))); }
@@ -524,7 +570,7 @@ static const struct shim libsystem_table[] = {
     A("___stdinp", &d_stdinp), A("___stdoutp", &d_stdoutp), A("___stderrp", &d_stderrp),
     /* process & environment */
     P(exit), P(_exit), P(abort), P(atexit), { "___cxa_atexit", (void *)__cxa_atexit, "passthrough" }, A("_getenv", d_getenv), A("_setenv", d_setenv), I("_isim_environ_lock", isim_environ_lock), P(getpid), P(getuid), P(isatty), P(getpagesize), P(sleep), P(usleep), P(nanosleep),
-    A("_open", d_open), A("_openat", d_openat), A("_read", d_read), A("_write", d_write), P(close), P(lseek), P(ftruncate), P(fsync), P(access), P(unlink), P(readlink), P(symlink), P(link), P(getcwd), P(chdir), P(mkdir), P(rmdir), P(chmod), P(flock), P(umask), A("_unlinkat", d_unlinkat), A("_confstr", d_confstr),
+    A("_open", d_open), A("_openat", d_openat), A("_read", d_read), A("_write", d_write), P(close), P(lseek), P(ftruncate), P(fsync), P(access), P(unlink), P(readlink), P(symlink), P(link), P(getcwd), P(chdir), P(mkdir), P(rmdir), P(chmod), P(flock), P(umask), A("_unlinkat", d_unlinkat), A("_confstr", d_confstr), P(faccessat), P(mkdirat), A("_realpath$DARWIN_EXTSN", realpath), A("___memcpy_chk", d_memcpy_chk),
     A("___error", d_error), A("__NSGetArgc", d_NSGetArgc), A("__NSGetArgv", d_NSGetArgv), A("__NSGetExecutablePath", d_NSGetExecutablePath), A("__NSGetEnviron", d_NSGetEnviron), A("_sysconf", d_sysconf),
     /* time */
     P(time), P(gettimeofday), P(localtime_r), P(gmtime_r), P(mktime), P(strftime), P(tzset), P(timegm),
@@ -741,11 +787,14 @@ static const struct shim libsystem_table[] = {
     A("_pthread_mutex_init", d_mutex_init), A("_pthread_mutex_lock", d_mutex_lock), A("_pthread_mutex_trylock", d_mutex_trylock),
     A("_pthread_mutex_unlock", d_mutex_unlock), A("_pthread_mutex_destroy", d_mutex_destroy),
     A("_pthread_mutexattr_init", d_mutexattr_init), A("_pthread_mutexattr_settype", d_mutexattr_settype), A("_pthread_mutexattr_destroy", d_mutexattr_destroy),
+    A("_pthread_condattr_init", d_condattr_init), A("_pthread_condattr_destroy", d_condattr_destroy),
+    A("_pthread_getname_np", d_pthread_getname_np), P(pthread_setschedparam),
     A("_pthread_cond_init", d_cond_init), A("_pthread_cond_wait", d_cond_wait), A("_pthread_cond_timedwait", d_cond_timedwait),
     A("_pthread_cond_signal", d_cond_signal), A("_pthread_cond_broadcast", d_cond_broadcast), A("_pthread_cond_destroy", d_cond_destroy),
     A("_pthread_once", d_once), A("_pthread_key_create", d_pthread_key_create),
     A("_pthread_getspecific", d_pthread_getspecific), A("_pthread_setspecific", d_pthread_setspecific),
     /* toolchain support */
+    A("__setjmp", d_setjmp), A("_setjmp", d_setjmp), A("__longjmp", d_longjmp), A("_longjmp", d_longjmp),
     A("___stack_chk_guard", &stack_chk_guard), A("___stack_chk_fail", d_stack_chk_fail),
     S("dyld_stub_binder", d_stub_binder), A("__Unwind_Resume", _Unwind_Resume), A("__Unwind_RaiseException", isim_unwind_raise),
     A("__Unwind_Resume_or_Rethrow", _Unwind_Resume_or_Rethrow), A("__Unwind_DeleteException", _Unwind_DeleteException),

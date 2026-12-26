@@ -121,7 +121,8 @@ NSNotificationName const NSSystemClockDidChangeNotification = @"NSSystemClockDid
 @end
 
 @implementation NSBundle (IsimURLs)
-@dynamic bundleURL, resourceURL;                 /* implemented in NSBundle (IsimMore), below */
+@dynamic bundleURL, resourceURL, executableURL, privateFrameworksURL, builtInPlugInsURL, sharedFrameworksURL, publicFrameworksURL;
+
 - (NSURL *)URLForResource:(NSString *)name withExtension:(NSString *)ext {
     NSString *p = [self pathForResource:name ofType:ext];
     return p ? [NSURL fileURLWithPath:p] : nil;
@@ -640,9 +641,13 @@ static NSString *remove_dot_segments(NSString *path) {
 @implementation NSBundle (IsimMore)
 - (NSURL *)bundleURL { return [NSURL fileURLWithPath:self.bundlePath isDirectory:YES]; }
 - (NSURL *)resourceURL { return self.resourcePath ? [NSURL fileURLWithPath:self.resourcePath isDirectory:YES] : nil; }
+- (NSURL *)executableURL { NSString *p = self.executablePath; return p ? [NSURL fileURLWithPath:p] : nil; }
+- (NSURL *)privateFrameworksURL { return [NSURL fileURLWithPath:[self.privateFrameworksPath isKindOfClass:[NSString class]] ? self.privateFrameworksPath : [self.bundlePath stringByAppendingPathComponent:@"Frameworks"] isDirectory:YES]; }
+- (NSURL *)builtInPlugInsURL { return [NSURL fileURLWithPath:[self.bundlePath stringByAppendingPathComponent:@"PlugIns"] isDirectory:YES]; }
+- (NSURL *)sharedFrameworksURL { NSString *p = self.sharedFrameworksPath; return [NSURL fileURLWithPath:p ?: [self.bundlePath stringByAppendingPathComponent:@"SharedFrameworks"] isDirectory:YES]; }
+- (NSURL *)publicFrameworksURL { return [self privateFrameworksURL]; }
 - (NSString *)pathForResource:(NSString *)name ofType:(NSString *)ext inDirectory:(NSString *)sub { return [self pathForResource:name ofType:ext inDirectory:sub forLocalization:nil]; }
 - (NSURL *)appStoreReceiptURL { return [self.bundleURL URLByAppendingPathComponent:@"StoreKit/receipt"]; }  /* none exists, like a development build */
-+ (instancetype)bundleWithURL:(NSURL *)url { return [self bundleWithPath:url.path]; }
 @end
 
 @implementation NSUserDefaults (IsimMore)

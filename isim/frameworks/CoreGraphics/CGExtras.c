@@ -95,6 +95,17 @@ static void mul3(const double *m, const double *v, double *out) {
     for (int r = 0; r < 3; r++) out[r] = m[3 * r] * v[0] + m[3 * r + 1] * v[1] + m[3 * r + 2] * v[2];
 }
 
+CGColorSpaceRef CGColorSpaceCreateICCBased(size_t nComponents, const CGFloat *range, CGDataProviderRef profile, CFDictionaryRef *alternate) {
+    (void)range; (void)alternate;
+    if (profile) {
+        CGColorSpaceRef s = CGColorSpaceCreateWithICCData(profile);
+        if (s) return s;
+    }
+    if (nComponents == 1) return CGColorSpaceCreateDeviceGray();
+    if (nComponents == 4) return CGColorSpaceCreateDeviceCMYK();
+    return CGColorSpaceCreateDeviceRGB();
+}
+
 CGColorSpaceRef CGColorSpaceCreateWithICCData(CFTypeRef data) {
     if (!data) return NULL;
     CFDataRef d = NULL;

@@ -281,6 +281,12 @@ static uint64_t resolve(struct image *im, int ordinal, const char *sym, int weak
     } else {                                                        /* -2 flat, -3 weak lookup */
         void *p = isim_lookup_symbol(sym); if (p) { a = (uint64_t)(uintptr_t)p; found = 1; }
     }
+    /* Stock binaries bind NSObject to Apple's libobjc, where it lives; isim's Foundation defines it. Let a symbol
+       bound to isim's libobjc table resolve from a loaded guest image when libobjc does not provide it. */
+    if (!found && ordinal > 0 && ordinal <= im->ndeps && im->host_deps[ordinal - 1] == &host_libobjc) {
+        void *p = isim_lookup_symbol(sym);
+        if (p) { a = (uint64_t)(uintptr_t)p; found = 1; }
+    }
     if (found) return interpose(im, sym, a);
     if (weak) return 0;
     unresolved_count++;
@@ -437,19 +443,48 @@ static struct image *find_loaded(const char *install_name, const char *path) {
 
 static struct image *load_image(const char *path, int want_type);
 
+static uint32_t fat_be32(const uint8_t *p) {
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+}
+static uint64_t fat_be64(const uint8_t *p) {
+    return ((uint64_t)fat_be32(p) << 32) | fat_be32(p + 4);
+}
+
 static struct image *map_image(const char *path, int want_type) {
     int fd = open(path, O_RDONLY);
     if (fd < 0) return NULL;
     struct stat st; fstat(fd, &st);
     struct image *im = calloc(1, sizeof *im);
     im->path = realpath(path, NULL); if (!im->path) im->path = strdup(path);
-    im->file_size = st.st_size;
-    im->file = mmap(NULL, im->file_size, PROT_READ, MAP_PRIVATE, fd, 0);
+    size_t mapped_size = st.st_size;
+    uint8_t *whole = mmap(NULL, mapped_size, PROT_READ, MAP_PRIVATE, fd, 0);
     close(fd);
-    if (im->file == MAP_FAILED) isim_fatal("%s: mmap failed", path);
+    if (whole == MAP_FAILED) isim_fatal("%s: mmap failed", path);
+    im->file = whole; im->file_size = mapped_size;
+    /* a universal binary with an x86_64 slice (Xcode writes Flutter.framework this way): use that slice */
+    if (mapped_size >= 8) {
+        uint32_t be = fat_be32(whole);
+        if (be == 0xcafebabe || be == 0xcafebabf) {
+            uint32_t n = fat_be32(whole + 4);
+            size_t stride = be == 0xcafebabe ? 20 : 32;
+            if (8 + (size_t)n * stride > mapped_size) isim_fatal("%s: truncated fat header", path);
+            int found = 0;
+            for (uint32_t i = 0; i < n; i++) {
+                const uint8_t *a = whole + 8 + (size_t)i * stride;
+                uint32_t cpu = fat_be32(a);
+                uint64_t off = be == 0xcafebabe ? fat_be32(a + 8) : fat_be64(a + 8);
+                uint64_t size = be == 0xcafebabe ? fat_be32(a + 12) : fat_be64(a + 16);
+                if (cpu == 0x01000007 && off + size <= mapped_size) {   /* CPU_TYPE_X86_64 */
+                    im->file = whole + off; im->file_size = (size_t)size; found = 1;
+                    break;
+                }
+            }
+            if (!found) isim_fatal("%s: universal binary has no x86_64 slice", path);
+        }
+    }
     im->mh = (const void *)im->file;
     if (im->file_size < sizeof *im->mh || im->mh->magic != MH_MAGIC_64)
-        isim_fatal("%s: not a thin 64-bit Mach-O (fat files unsupported)", path);
+        isim_fatal("%s: not a thin 64-bit Mach-O", path);
     if (im->mh->cputype != CPU_TYPE_X86_64)
         isim_fatal("%s: not x86_64 (arm64 device binaries are not runnable here)", path);
     if (want_type == 0 && (im->mh->filetype == MH_EXECUTE || im->mh->filetype == MH_DYLIB || im->mh->filetype == 8 /* MH_BUNDLE */)) { /* dlopen */ }

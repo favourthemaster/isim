@@ -51,6 +51,9 @@ typedef struct __attribute__((objc_bridge_mutable(NSMutableString))) __CFString 
 typedef const struct __attribute__((objc_bridge(NSCharacterSet))) __CFCharacterSet *CFCharacterSetRef;
 typedef const struct __attribute__((objc_bridge(NSURL))) __CFURL *CFURLRef;
 typedef const struct __CFAllocator *CFAllocatorRef;
+typedef struct CFAllocatorContext CFAllocatorContext;
+typedef CF_ENUM(CFIndex, CFPropertyListFormat) { kCFPropertyListOpenStepFormat = 1, kCFPropertyListXMLFormat_v1_0 = 100, kCFPropertyListBinaryFormat_v1_0 = 200 };
+typedef const struct __attribute__((objc_bridge(NSNull))) __CFNull *CFNullRef;
 typedef const struct __attribute__((objc_bridge(NSDictionary))) __CFDictionary *CFDictionaryRef;
 typedef const struct __attribute__((objc_bridge(NSArray))) __CFArray *CFArrayRef;
 typedef const struct __attribute__((objc_bridge(NSSet))) __CFSet *CFSetRef;
@@ -73,6 +76,8 @@ CF_EXPORT CFTypeRef CFAutorelease(CFTypeRef cf);
 CF_EXPORT CFIndex CFGetRetainCount(CFTypeRef cf);
 CF_EXPORT Boolean CFEqual(CFTypeRef a, CFTypeRef b);
 CF_EXPORT CFHashCode CFHash(CFTypeRef cf);
+CF_EXPORT const CFNullRef kCFNull;
+CF_EXPORT CFAllocatorRef CFAllocatorCreate(CFAllocatorRef allocator, CFAllocatorContext *context) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef CFCopyDescription(CFTypeRef cf) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef CFCopyTypeIDDescription(CFTypeID type_id) CF_RETURNS_RETAINED;
 /* the CoreFoundation version: isim's value for the iOS version it emulates (adapted: increases with the iOS version,

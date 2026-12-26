@@ -183,7 +183,10 @@ FRAMEWORKS = [  # name, link arguments (frameworks build in this order; each lin
     ("CoreText", "-framework Foundation -framework CoreGraphics -lisim_host"),
     ("UIKit", "-framework Foundation -framework CoreGraphics -lisim_host"),
     ("ImageIO", "-framework Foundation -framework CoreGraphics -lisim_host"),
-    ("Metal", "-framework Foundation -lisim_host"),   # issue #328: Metal on the CPU (kernels from tools/mslc.py)
+    ("IOSurface", "-framework Foundation -framework CoreGraphics"),   # issue: Flutter Metal layers and texture caches
+    ("IOKit", "-framework Foundation"),       # issue: Flutter GPU metrics probe
+    ("CoreServices", "-framework Foundation"), # Flutter links the umbrella framework
+    ("Metal", "-framework Foundation -framework IOSurface -lisim_host"),   # issue #328: Metal on the CPU (kernels from tools/mslc.py)
     # issue #365: on the CPU, after Metal: MPS kernels add blocks to isim's command buffers
     ("MetalPerformanceShaders", "-framework Foundation -framework Metal -framework CoreGraphics -framework Accelerate"),
     ("MetalPerformanceShadersGraph", "-framework Foundation -framework Metal -framework MetalPerformanceShaders -framework Accelerate"),
@@ -247,7 +250,7 @@ SWIFT_FRAMEWORKS = [
     ("MobileCoreServices", "-framework Foundation", "UniformTypeIdentifiers"),
     ("CoreMedia", "-framework Foundation"),   # issue #383: CMTimeRange.c and CMBufferQueue.m use Core Foundation and blocks
     ("AVFoundation", "-framework Foundation -framework UIKit -framework CoreMedia"),
-    ("CoreVideo", "-framework Foundation -framework CoreGraphics"),
+    ("CoreVideo", "-framework Foundation -framework CoreGraphics -framework Metal"),
     # Core Animation's classes are UIKit's (UIKit/CALayer.h): QuartzCore re-exports UIKit as well as libswiftQuartzCore
     # CAMetalLayer and CAMetalDisplayLink are the Metal overlay's (issue #329): QuartzCore re-exports it for Objective-C
     ("QuartzCore", "-framework Foundation -framework UIKit -reexport_framework UIKit -reexport_library @SWIFT@/libswiftMetal.dylib"),
@@ -280,6 +283,7 @@ SWIFT_FRAMEWORKS = [
     ("MultipeerConnectivity", "-framework Foundation -framework UIKit"),
     # issue #235: symbol effects from Objective-C; Symbols.framework also links UIKit's overlay, which plays them
     ("Symbols", f"-framework Foundation -L{SDK}/usr/lib/swift -lswiftUIKit", "Symbols", "UIKit"),   # (re-exports, built after)
+    ("SwiftUI", "-framework Foundation -framework UIKit"),   # stock Swift binaries link SwiftUI.framework
     # issue #232: location and personal data from Objective-C
     ("CoreLocation", "-framework Foundation"),
     ("MapKit", "-framework Foundation -framework UIKit -framework CoreLocation"),
@@ -361,12 +365,16 @@ def frameworks(c):
         link = link.split() if isinstance(link, str) else link
         objs = framework_objs(c, name)
         if not objs:
-            continue                                           # headers only (CoreFoundation)
+            continue                                           # headers only (CoreFoundation binary is built with the overlays)
         lib = f"{FW}/{name}.framework/{name}"
         dylibs += n.build(lib, [c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", MINOS, "0", "-dylib",
                                 "-install_name", f"/System/Library/Frameworks/{name}.framework/{name}", "-o", lib, *objs,
                                 f"-L{SDK}/usr/lib", f"-F{FW}", "-lSystem", "-lobjc", *link],
                           inputs=objs, implicit=link_deps(["-lSystem", "-lobjc", *link]), desc=f"LINK {name}.framework")
+        if name == "IOKit":   # stock binaries link the versioned path /IOKit.framework/Versions/A/IOKit
+            versioned = f"{FW}/IOKit.framework/Versions/A/IOKit"
+            dylibs += n.build(versioned, ["sh", "-c", f"mkdir -p '{FW}/IOKit.framework/Versions/A' && ln -sfn ../../IOKit '{versioned}'"],
+                              inputs=[lib], desc="LINK IOKit.framework (Versions/A)")
     n.phony("frameworks", dylibs)
 
 

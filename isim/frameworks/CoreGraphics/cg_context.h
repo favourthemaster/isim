@@ -12,6 +12,7 @@ struct gstate {
     CGFloat fillPatComps[5], strokePatComps[5];
     CGColorSpaceRef fillSpace, strokeSpace;                /* retained */
     int textMode; CGFloat charSpacing, fontSize; CGFontRef font;
+    bool allowsFontSubpixelPositioning, allowsFontSubpixelQuantization, shouldSmoothFonts, shouldSubpixelPositionFonts, shouldSubpixelQuantizeFonts;
     int layer;                                             /* this level was pushed by BeginTransparencyLayer */
 };
 struct CGContext {

@@ -176,6 +176,13 @@ static int sysctl_named(const char *name, void *old, size_t *oldlen) {
     if (!strcmp(name, "hw.pagesize")) return sysctl_int(old, oldlen, 4096);
     if (!strcmp(name, "hw.cpufrequency")) return sysctl_i64(old, oldlen, 2400000000LL);
     if (!strcmp(name, "hw.byteorder")) return sysctl_int(old, oldlen, 1234);
+    if (!strcmp(name, "machdep.cpu.vendor")) return sysctl_str(old, oldlen, "GenuineIntel");
+    if (!strcmp(name, "machdep.cpu.brand_string")) return sysctl_str(old, oldlen, "isim CPU");
+    if (!strcmp(name, "machdep.cpu.features")) return sysctl_str(old, oldlen, "SSE4.2 SSE4.1 SSSE3 SSE3 SSE2");
+    if (!strcmp(name, "machdep.cpu.leaf7_features")) return sysctl_str(old, oldlen, "AVX2 BMI1 BMI2");
+    if (!strcmp(name, "hw.optional.sse4_2")) return sysctl_int(old, oldlen, 1);
+    if (!strcmp(name, "hw.optional.sse4_1")) return sysctl_int(old, oldlen, 1);
+    if (!strcmp(name, "hw.optional.avx2_0")) return sysctl_int(old, oldlen, 1);
     if (!strcmp(name, "hw.optional.arm64") || !strcmp(name, "sysctl.proc_translated")) return sysctl_int(old, oldlen, 0);
     if (!strcmp(name, "kern.ostype")) return sysctl_str(old, oldlen, "Darwin");
     if (!strcmp(name, "kern.osrelease")) return sysctl_str(old, oldlen, "24.0.0");
@@ -278,6 +285,8 @@ static void rune_init(void) {
         d_DefaultRuneLocale.mapupper[c] = c < 128 ? toupper(c) : c;
     }
 }
+ISIM_GUEST_ABI static unsigned long d_maskrune(int c, unsigned long mask);
+ISIM_GUEST_ABI static unsigned long d_maskrune_l(int c, unsigned long mask, locale_t l) { (void)l; return d_maskrune(c, mask); }
 ISIM_GUEST_ABI static unsigned long d_maskrune(int c, unsigned long mask) {
     if (c >= 0 && c < 256) return d_DefaultRuneLocale.runetype[c] & mask;
     uint32_t m = 0;
@@ -501,7 +510,7 @@ ISIM_GUEST_ABI static int d_fprintf_l(FILE *fp, locale_t l, const char *f, ...) 
     A("_pthread_cond_timedwait_relative_np", d_cond_timedwait_relative_np), A("_pthread_getschedparam", d_pthread_getschedparam), \
     A("_mmap", d_mmap), A("_munmap", d_munmap), A("_uname", d_uname), A("_sysctl", d_sysctl), A("_sysctlbyname", d_sysctlbyname), \
     P(strptime), P(fseeko), P(ftello), P(wcslen), \
-    A("__DefaultRuneLocale", &d_DefaultRuneLocale), A("___maskrune", d_maskrune), A("___tolower", d___tolower), \
+    A("__DefaultRuneLocale", &d_DefaultRuneLocale), A("___maskrune", d_maskrune), A("___maskrune_l", d_maskrune_l), A("___tolower", d___tolower), \
     A("___toupper", d___toupper), \
     A("_unw_getcontext", d_unw_getcontext), A("_unw_init_local", d_unw_init_local), A("_unw_step", d_unw_step), \
     A("_unw_get_reg", d_unw_get_reg), \

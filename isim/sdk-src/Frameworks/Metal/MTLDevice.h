@@ -3,6 +3,7 @@
 #import <Metal/MTLDefines.h>
 #import <Metal/MTLTypes.h>
 #import <Metal/MTLPixelFormat.h>
+#include <IOSurface/IOSurface.h>
 #import <Metal/MTLResource.h>
 #import <Metal/MTLLibrary.h>
 #import <Metal/MTLComputePipeline.h>
@@ -31,6 +32,17 @@ typedef void (^MTLNewRenderPipelineStateWithReflectionCompletionHandler)(id<MTLR
 /* the system's device: isim's CPU ("isim CPU"), with the memory of the host */
 MTL_EXTERN id<MTLDevice> _Nullable MTLCreateSystemDefaultDevice(void) NS_RETURNS_RETAINED;
 
+typedef NS_ENUM(NSUInteger, MTLFeatureSet) {
+    MTLFeatureSet_iOS_GPUFamily1_v1 = 0, MTLFeatureSet_iOS_GPUFamily2_v1 = 1,
+    MTLFeatureSet_iOS_GPUFamily1_v2 = 2, MTLFeatureSet_iOS_GPUFamily2_v2 = 3,
+    MTLFeatureSet_iOS_GPUFamily3_v1 = 4, MTLFeatureSet_iOS_GPUFamily1_v3 = 5,
+    MTLFeatureSet_iOS_GPUFamily2_v3 = 6, MTLFeatureSet_iOS_GPUFamily3_v2 = 7,
+    MTLFeatureSet_iOS_GPUFamily1_v4 = 8, MTLFeatureSet_iOS_GPUFamily2_v4 = 9,
+    MTLFeatureSet_iOS_GPUFamily3_v3 = 10, MTLFeatureSet_iOS_GPUFamily4_v1 = 11,
+    MTLFeatureSet_iOS_GPUFamily1_v5 = 12, MTLFeatureSet_iOS_GPUFamily2_v5 = 13,
+    MTLFeatureSet_iOS_GPUFamily3_v4 = 14, MTLFeatureSet_iOS_GPUFamily4_v2 = 15,
+    MTLFeatureSet_iOS_GPUFamily5_v1 = 16,
+};
 @protocol MTLDevice <NSObject>
 @property (readonly) NSString *name;
 @property (readonly) uint64_t registryID;
@@ -53,6 +65,7 @@ MTL_EXTERN id<MTLDevice> _Nullable MTLCreateSystemDefaultDevice(void) NS_RETURNS
 @property (readonly) MTLReadWriteTextureTier readWriteTextureSupport;
 @property (readonly) MTLArgumentBuffersTier argumentBuffersSupport;
 - (BOOL)supportsFamily:(MTLGPUFamily)gpuFamily NS_SWIFT_NAME(supportsFamily(_:));
+- (BOOL)supportsFeatureSet:(MTLFeatureSet)featureSet NS_SWIFT_NAME(supportsFeatureSet(_:));
 - (BOOL)supportsTextureSampleCount:(NSUInteger)sampleCount NS_SWIFT_NAME(supportsTextureSampleCount(_:));
 - (NSUInteger)minimumLinearTextureAlignmentForPixelFormat:(MTLPixelFormat)format NS_SWIFT_NAME(minimumLinearTextureAlignment(for:));
 - (NSUInteger)minimumTextureBufferAlignmentForPixelFormat:(MTLPixelFormat)format NS_SWIFT_NAME(minimumTextureBufferAlignment(for:));
@@ -68,6 +81,7 @@ MTL_EXTERN id<MTLDevice> _Nullable MTLCreateSystemDefaultDevice(void) NS_RETURNS
                                        deallocator:(void (^ _Nullable)(void *pointer, NSUInteger length))deallocator
     NS_SWIFT_NAME(makeBuffer(bytesNoCopy:length:options:deallocator:));
 - (nullable id<MTLTexture>)newTextureWithDescriptor:(MTLTextureDescriptor *)descriptor NS_SWIFT_NAME(makeTexture(descriptor:));
+- (nullable id<MTLTexture>)newTextureWithDescriptor:(MTLTextureDescriptor *)descriptor iosurface:(IOSurfaceRef)iosurface plane:(NSUInteger)plane NS_SWIFT_NAME(makeTexture(descriptor:iosurface:plane:));
 - (nullable id<MTLSamplerState>)newSamplerStateWithDescriptor:(MTLSamplerDescriptor *)descriptor NS_SWIFT_NAME(makeSamplerState(descriptor:));
 
 /* libraries: default.metallib from isim build (with its compiled kernels next to it), or Metal Shading Language source

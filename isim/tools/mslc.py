@@ -349,6 +349,10 @@ def translate(text, unit):
                 i += 1
                 continue
             if t in ADDRESS_SPACES and prev_t not in (".", "->", "::"):
+                # a file-scope `constant` variable is internal to its translation unit (shader library units are
+                # linked together; Apple's compiler treats each shader's constants separately)
+                if t == "constant" and brace == 0 and paren == 0:
+                    out.append("static ")
                 i += 1
                 continue
             if t == "threadgroup" and prev_t not in (".", "->", "::"):
@@ -671,6 +675,22 @@ def compile(sources, out, includes=(), defines=(), optimize=True, keep=None, ins
     work = keep or tempfile.mkdtemp(prefix="isim-msl-")
     try:
         os.makedirs(work, exist_ok=True)
+        # a registry bundle (e.g. a stock Flutter engine shader library) carries several .metal units, compiled as
+        # separate translation units and linked into one library
+        bundle_marker = "// ISIM-MSL-BUNDLE 1\n"
+        expanded = []
+        for src in sources:
+            with open(src, "r", encoding="utf-8") as f:
+                text = f.read()
+            if text.startswith(bundle_marker):
+                for part in text[len(bundle_marker):].split("\n// ISIM-MSL-UNIT\n"):
+                    dst = os.path.join(work, f"bundle{len(expanded)}.metal")
+                    with open(dst, "w", encoding="utf-8") as f:
+                        f.write(part)
+                    expanded.append(dst)
+            else:
+                expanded.append(src)
+        sources = expanded
         units, objs = [], []
         common = ["-x", "c++", "-std=c++20", "-nostdinc++", "-fno-exceptions", "-fno-rtti", "-fvisibility=hidden",
                   "-Wno-unknown-attributes", "-Wno-unknown-pragmas", "-Wno-unused-command-line-argument", "-fno-objc-arc"]

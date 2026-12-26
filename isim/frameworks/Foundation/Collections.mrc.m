@@ -414,10 +414,9 @@ static void hidx_compact(isim_hidx *x, id *keys, id *vals, NSUInteger *aux, NSUI
     return [[[self alloc] initWithDictionary:m] autorelease];
 }
 + (NSDictionary *)dictionaryWithContentsOfFile:(NSString *)path {
-    NSString *s = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
-    if (!s) return nil;
-    id r = isim_plist_parse([s UTF8String], [s lengthOfBytesUsingEncoding:NSUTF8StringEncoding]);
-    return [r isKindOfClass:[NSDictionary class]] ? r : nil;
+    NSData *d = [NSData dataWithContentsOfFile:path];
+    id p = d ? [NSPropertyListSerialization propertyListWithData:d options:0 format:NULL error:NULL] : nil;
+    return [p isKindOfClass:[NSDictionary class]] ? [self dictionaryWithDictionary:p] : nil;
 }
 - (instancetype)init { return [self initWithObjects:NULL forKeys:NULL count:0]; }
 - (instancetype)initWithObjects:(const id *)objs forKeys:(const id *)keys count:(NSUInteger)n {

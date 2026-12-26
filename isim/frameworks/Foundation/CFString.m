@@ -50,6 +50,36 @@ Boolean CFStringGetCString(CFStringRef s, char *buf, CFIndex size, CFStringEncod
     buf[d.length] = 0;
     return true;
 }
+CFStringEncoding CFStringGetSystemEncoding(void) { return kCFStringEncodingMacRoman; }
+CFStringRef CFStringCreateWithCStringNoCopy(CFAllocatorRef a, const char *c, CFStringEncoding e, CFAllocatorRef contentsAllocator) {
+    (void)contentsAllocator;
+    return CFStringCreateWithCString(a, c, e);
+}
+CFStringRef CFStringCreateFromExternalRepresentation(CFAllocatorRef a, CFDataRef d, CFStringEncoding e) {
+    if (!d) return NULL;
+    return CFStringCreateWithBytes(a, CFDataGetBytePtr(d), CFDataGetLength(d), e, true);
+}
+CFIndex CFStringGetBytes(CFStringRef s, CFRange r, CFStringEncoding e, UInt8 lossByte, Boolean ext, UInt8 *buf, CFIndex maxLen, CFIndex *used) {
+    (void)ext;
+    if (used) *used = 0;
+    if (!s) return 0;
+    NSString *ns = (__bridge NSString *)s;
+    if (r.location < 0 || r.length < 0 || r.location > (CFIndex)ns.length || r.length > (CFIndex)ns.length - r.location) return 0;
+    NSString *sub = [ns substringWithRange:NSMakeRange((NSUInteger)r.location, (NSUInteger)r.length)];
+    NSStringEncoding enc = CFStringConvertEncodingToNSStringEncoding(e);
+    NSData *d = enc ? [sub dataUsingEncoding:enc allowLossyConversion:lossByte != 0] : nil;
+    if (!d) return 0;
+    NSUInteger n = d.length;
+    if (buf) {
+        if (maxLen < 0) return 0;
+        NSUInteger c = n < (NSUInteger)maxLen ? n : (NSUInteger)maxLen;
+        if (c) memcpy(buf, d.bytes, c);
+        if (used) *used = (CFIndex)c;
+    } else if (used) {
+        *used = (CFIndex)n;
+    }
+    return r.length;
+}
 /* Apple returns NULL when the string has no such internal storage; callers then use CFStringGetCString */
 const char *CFStringGetCStringPtr(CFStringRef s, CFStringEncoding e) { (void)s; (void)e; return NULL; }
 CFIndex CFStringGetMaximumSizeForEncoding(CFIndex length, CFStringEncoding e) {

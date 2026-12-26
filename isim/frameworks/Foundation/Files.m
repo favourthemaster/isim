@@ -81,7 +81,12 @@ static NSString *remove_dot_segments(NSString *path) {
     }
     return [self URLWithString:result];
 }
-+ (NSURL *)fileURLWithPath:(NSString *)path { return [[self alloc] initFileURLWithPath:path]; }
++ (NSURL *)fileURLWithPath:(NSString *)path {
+    struct stat st;                        /* like Apple's: an existing directory URL has a trailing slash */
+    if (path.length && ![path hasSuffix:@"/"] && stat(path.fileSystemRepresentation, &st) == 0 && S_ISDIR(st.st_mode))
+        path = [path stringByAppendingString:@"/"];
+    return [[self alloc] initFileURLWithPath:path];
+}
 + (NSURL *)fileURLWithPath:(NSString *)path isDirectory:(BOOL)d { return [self fileURLWithPath:d && ![path hasSuffix:@"/"] ? [path stringByAppendingString:@"/"] : path]; }
 - (instancetype)initFileURLWithPath:(NSString *)path {
     NSString *abs = [path hasPrefix:@"/"] ? path : [NSHomeDirectory() stringByAppendingPathComponent:path];

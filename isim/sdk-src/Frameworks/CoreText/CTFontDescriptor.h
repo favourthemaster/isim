@@ -41,6 +41,9 @@ CT_EXPORT const CFStringRef kCTFontURLAttribute;               /* the font file 
 /* features: OpenType tags (kCTFontOpenTypeFeatureTag/Value) go to the shaper (HarfBuzz); AAT type/selector pairs are
  * mapped to their OpenType features (ligatures, number spacing and case, fractions, vertical position, slashed zero,
  * case-sensitive forms, small and petite caps, contextual and swash alternates, stylistic sets) */
+CT_EXPORT const CFStringRef kCTFontFormatAttribute;
+CT_EXPORT const CFStringRef kCTFontVariationAttribute;
+CT_EXPORT const CFStringRef kCTFontVariationAxesAttribute;
 CT_EXPORT const CFStringRef kCTFontFeatureSettingsAttribute;
 CT_EXPORT const CFStringRef kCTFontFeaturesAttribute;
 CT_EXPORT const CFStringRef kCTFontFeatureTypeIdentifierKey;

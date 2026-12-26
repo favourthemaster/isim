@@ -626,6 +626,27 @@ class Swift:
             outs += [mod(m), self.link(f"swift{m}", objs, link_args, minos="17.0")]
             for fw, fw_link, overlay in objc_frameworks.get(m, []):
                 outs += swift_framework(c, fw, fw_link, overlay_name=overlay)
+        # stock Swift autolink compatibility libraries: /usr/lib/swift/libswiftCoreFoundation.dylib and
+        # libswiftDataDetection.dylib are loaded by Swift binaries built against Apple's SDK even when isim's
+        # Foundation overlay implements the functionality; each carries the force-load marker the autolink names.
+        for name in ("swiftCoreFoundation", "swiftDataDetection"):
+            obj = f"{SW}/obj/compat/{name}.o"
+            os.makedirs(os.path.join(c.root, f"{SW}/obj/compat"), exist_ok=True)
+            o = c.compile(f"swift/compat/{name}.c", obj, [ISIM, "cc", "-O2"], implicit=[ISIM],
+                          order_only=[*c.header_stamps, "tbds"])
+            outs.append(self.link(name, [o], ["-lSystem"], implicit=[o], minos="17.0"))
+        # CoreFoundation.framework binary: CF symbols live in isim's Foundation framework; stock binaries load
+        # /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation (and the Swift overlay it re-exports)
+        cf_fw = f"{SDK}/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+        cfo = f"{SW}/obj/compat/CoreFoundation.shim.o"
+        outs.append(c.n.build(cf_fw, [c.ld, "-arch", "x86_64", "-platform_version", "ios-simulator", "17.0", "0", "-dylib",
+                                      "-install_name", "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+                                      "-o", cf_fw, "-syslibroot", SDK, "-L", f"{SDK}/usr/lib", "-F", f"{SDK}/System/Library/Frameworks",
+                                      "-lSystem", "-lobjc", "-reexport_framework", "Foundation",
+                                      "-reexport_library", dylib("swiftCoreFoundation")],
+                           inputs=[dylib("swiftCoreFoundation")],
+                           implicit=[dylib("swiftCoreFoundation"), f"{SDK}/System/Library/Frameworks/Foundation.framework/Foundation"],
+                           desc="LINK CoreFoundation.framework"))
         # MapKit's offline basemap: land shapes from Natural Earth (public domain; tools/make-land.py)
         for f in ("land-50m.bin", "land-10m.bin"):
             act.copy_if_changed(os.path.join(c.root, "data/maps", f), os.path.join(c.root, SDK, "usr/share/isim/maps", f))
@@ -963,7 +984,7 @@ CoreTransferable -lswiftObjectiveC -lswiftFoundation -lswiftUniformTypeIdentifie
 Symbols
 DeveloperToolsSupport -lswiftCoreGraphics -lswiftObjectiveC -lswiftFoundation -lswiftDispatch -lswift_Concurrency -framework Foundation
 _CKShareMetadata -lswiftObjectiveC -lswiftFoundation -framework Foundation   # CloudKit's CKShare.Metadata, where UIKit's headers' CKShareMetadata resolves (#630)
-UIKit -lswift_CKShareMetadata -lswiftDeveloperToolsSupport -lswiftSymbols -lswiftObjectiveC -lswiftFoundation -lswiftUniformTypeIdentifiers -lswiftDispatch -lswift_Concurrency -lswiftObservation -framework Foundation -framework UIKit
+UIKit -lswift_CKShareMetadata -lswiftDeveloperToolsSupport -lswiftSymbols -lswiftObjectiveC -lswiftFoundation -lswiftUniformTypeIdentifiers -lswiftDispatch -lswift_Concurrency -lswiftObservation -framework Foundation -framework UIKit StockShims-UIKit.o
 SwiftUI -lswiftDeveloperToolsSupport -lswiftObjectiveC -lswiftFoundation -lswiftUIKit -lswiftUniformTypeIdentifiers -lswiftCoreTransferable -lswiftCombine -lswiftDispatch -lswiftCoreGraphics -lswiftObservation -lswift_Concurrency -framework Foundation -framework UIKit -framework CoreText -framework Accessibility -lisim_host
 Spatial -lswiftsimd
 Charts -lswiftSpatial -lswiftObjectiveC -lswiftFoundation -lswiftUIKit -lswiftSwiftUI -lswiftCombine -lswiftDispatch -lswiftCoreGraphics -lswiftObservation -lswift_Concurrency -framework Foundation -framework UIKit

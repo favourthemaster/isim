@@ -122,6 +122,7 @@ static NSMutableArray<NSBundle *> *extension_bundles;
     return main;
 }
 + (instancetype)bundleWithPath:(NSString *)path { return [[self alloc] initWithPath:path]; }
++ (nullable instancetype)bundleWithURL:(NSURL *)url { return url.path.length ? [self bundleWithPath:url.path] : nil; }
 - (instancetype)initWithPath:(NSString *)path {
     BOOL dir = NO;
     if (!path || ![NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&dir] || !dir) return nil;

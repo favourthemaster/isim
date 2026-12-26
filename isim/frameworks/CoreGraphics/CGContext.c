@@ -247,6 +247,11 @@ void CGContextSetLineDash(CGContextRef c, CGFloat phase, const CGFloat *lengths,
 void CGContextSetFlatness(CGContextRef c, CGFloat f) {}
 void CGContextSetRenderingIntent(CGContextRef c, CGColorRenderingIntent i) {}
 void CGContextSetShouldAntialias(CGContextRef c, bool on) { struct CGContext *x = enter(c); double o[1]; isim_cg_query(5, on ? 1 : 0, 0, o); leave(x); }
+void CGContextSetAllowsFontSubpixelPositioning(CGContextRef c, bool v) { struct CGContext *x = enter(c); if (x) x->gs[x->depth].allowsFontSubpixelPositioning = v; leave(x); }
+void CGContextSetAllowsFontSubpixelQuantization(CGContextRef c, bool v) { struct CGContext *x = enter(c); if (x) x->gs[x->depth].allowsFontSubpixelQuantization = v; leave(x); }
+void CGContextSetShouldSmoothFonts(CGContextRef c, bool v) { struct CGContext *x = enter(c); if (x) x->gs[x->depth].shouldSmoothFonts = v; leave(x); }
+void CGContextSetShouldSubpixelPositionFonts(CGContextRef c, bool v) { struct CGContext *x = enter(c); if (x) x->gs[x->depth].shouldSubpixelPositionFonts = v; leave(x); }
+void CGContextSetShouldSubpixelQuantizeFonts(CGContextRef c, bool v) { struct CGContext *x = enter(c); if (x) x->gs[x->depth].shouldSubpixelQuantizeFonts = v; leave(x); }
 void CGContextSetAllowsAntialiasing(CGContextRef c, bool on) { if (!on) CGContextSetShouldAntialias(c, false); }
 void CGContextSetShadowWithColor(CGContextRef c, CGSize off, CGFloat blur, CGColorRef col) {
     struct CGContext *x = c ? c : (struct CGContext *)isim_cg_current_context();

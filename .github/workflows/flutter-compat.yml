@@ -1,0 +1,95 @@
+name: flutter-compat-build
+on:
+  workflow_dispatch:
+  push:
+    branches: [isim-flutter-compat]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v4
+      - name: CI image (Ubuntu 24.04)
+        uses: docker/build-push-action@v7
+        with:
+          context: isim/ci
+          load: true
+          tags: isim-ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Release image (Ubuntu 22.04)
+        uses: docker/build-push-action@v7
+        with:
+          context: isim/release
+          load: true
+          tags: isim-release-build
+          cache-from: type=gha,scope=release
+          cache-to: type=gha,scope=release,mode=max
+      - name: Third-party sources (restore)
+        id: third-party
+        uses: actions/cache/restore@v5
+        with:
+          path: third_party
+          key: third-party-${{ hashFiles('isim/buildlib/fetch.py') }}
+      - name: Build cache (restore)
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            isim/out
+            !isim/out/pytest
+            !isim/out/test-*
+          key: build-isim-flutter-compat-${{ github.sha }}
+          restore-keys: |
+            build-isim-flutter-compat-
+      - name: Swift toolchain (restore)
+        id: swift-toolchain
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/swift-toolchain
+          key: swift-6.2.4-ubuntu24.04
+      - name: Swift toolchain (download)
+        if: steps.swift-toolchain.outputs.cache-hit != 'true'
+        run: isim/ci/swift-toolchain.sh ~/swift-toolchain
+      - name: Swift toolchain (save)
+        if: steps.swift-toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/swift-toolchain
+          key: swift-6.2.4-ubuntu24.04
+      - name: Build and package patched isim
+        run: |
+          docker run --rm -v "$PWD:$PWD" -w "$PWD" -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$HOME/swift-toolchain:$HOME/swift-toolchain:ro" \
+            -e ISIM_SWIFT_TOOLCHAIN="$HOME/swift-toolchain" -e CI=1 \
+            -e ISIM_RELEASE_IMAGE=isim-release-build isim-ci \
+            bash -c 'python3 isim/build.py ci build && python3 isim/build.py package 0.36.0-flutter1'
+      - name: File ownership
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" isim/out isim/dist third_party
+      - name: Third-party sources (save)
+        if: ${{ !cancelled() && steps.third-party.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: third_party
+          key: third-party-${{ hashFiles('isim/buildlib/fetch.py') }}
+      - name: Build cache (save)
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            isim/out
+            !isim/out/pytest
+            !isim/out/test-*
+          key: build-isim-flutter-compat-${{ github.sha }}
+      - name: Upload patched isim release
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: isim-flutter-release
+          path: |
+            isim/dist/isim-0.36.0-flutter1-linux-x86_64.tar.gz
+            isim/dist/isim-0.36.0-flutter1-linux-x86_64.tar.gz.sha256
+          if-no-files-found: error

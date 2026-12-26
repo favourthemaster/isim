@@ -366,6 +366,15 @@ ISIM_GUEST_ABI static int d_mbtowc(wchar_t *w, const char *s, size_t n) { return
 ISIM_GUEST_ABI static int d_wctomb(char *s, wchar_t w) { return IN_UTF8(wctomb(s, w)); }
 ISIM_GUEST_ABI static wint_t d_btowc(int c) { return IN_UTF8(btowc(c)); }
 ISIM_GUEST_ABI static int d_wctob(wint_t c) { return IN_UTF8(wctob(c)); }
+/* Darwin's locale-explicit forms: isim's conversions are UTF-8 whatever locale is passed */
+ISIM_GUEST_ABI static int d_mbtowc_l(wchar_t *w, const char *s, size_t n, locale_t l) { (void)l; return d_mbtowc(w, s, n); }
+ISIM_GUEST_ABI static size_t d_mbrtowc_l(wchar_t *w, const char *s, size_t n, mbstate_t *st, locale_t l) { (void)l; return d_mbrtowc(w, s, n, st); }
+ISIM_GUEST_ABI static size_t d_mbrlen_l(const char *s, size_t n, mbstate_t *st, locale_t l) { (void)l; return d_mbrlen(s, n, st); }
+ISIM_GUEST_ABI static size_t d_wcrtomb_l(char *s, wchar_t w, mbstate_t *st, locale_t l) { (void)l; return d_wcrtomb(s, w, st); }
+ISIM_GUEST_ABI static size_t d_mbsrtowcs_l(wchar_t *w, const char **s, size_t n, mbstate_t *st, locale_t l) { (void)l; return d_mbsrtowcs(w, s, n, st); }
+ISIM_GUEST_ABI static size_t d_wcsrtombs_l(char *s, const wchar_t **w, size_t n, mbstate_t *st, locale_t l) { (void)l; return d_wcsrtombs(s, w, n, st); }
+ISIM_GUEST_ABI static size_t d_mbsnrtowcs_l(wchar_t *w, const char **s, size_t nms, size_t n, mbstate_t *st, locale_t l) { (void)l; return d_mbsnrtowcs(w, s, nms, n, st); }
+ISIM_GUEST_ABI static size_t d_wcsnrtombs_l(char *s, const wchar_t **w, size_t nwc, size_t n, mbstate_t *st, locale_t l) { (void)l; return d_wcsnrtombs(s, w, nwc, n, st); }
 ISIM_GUEST_ABI static int d_wcwidth(wchar_t c) { return IN_UTF8(wcwidth(c)); }
 ISIM_GUEST_ABI static int d_wcswidth(const wchar_t *s, size_t n) { return IN_UTF8(wcswidth(s, n)); }
 ISIM_GUEST_ABI static size_t d_wcslcpy(wchar_t *d, const wchar_t *s, size_t n) {
@@ -754,8 +763,54 @@ ISIM_GUEST_ABI static int d_sysctlnametomib(const char *name, int *mib, size_t *
     return -1;
 }
 
+/* Mach vm_map (Darwin's legacy VM call): Dart's VirtualMemory allocates aligned regions with it. We serve it from
+   host mmap: aligned address, requested protections, anonymous private memory; munmap frees it as usual. */
+ISIM_GUEST_ABI static int d_vm_map(uint32_t task, uint64_t *address, uint64_t size, uint64_t mask, int flags, uint32_t new_entry,
+                                   uint64_t offset, int copy, int cur_prot, int max_prot, int inheritance) {
+    (void)task; (void)flags; (void)new_entry; (void)offset; (void)copy; (void)max_prot; (void)inheritance;
+    if (!address || !size) return 4;
+    long pg = sysconf(_SC_PAGESIZE); if (pg <= 0) pg = 4096;
+    uint64_t align = (mask + 1) ? (mask + 1) : (uint64_t)pg;
+    if (align < (uint64_t)pg) align = (uint64_t)pg;
+    if (align & (align - 1)) align = (uint64_t)pg;
+    uint64_t rounded = (size + (uint64_t)pg - 1) & ~((uint64_t)pg - 1);
+    if (rounded < size) return 3;
+    int prot = 0;
+    if (cur_prot & 1) prot |= PROT_READ;
+    if (cur_prot & 2) prot |= PROT_WRITE;
+    if (cur_prot & 4) prot |= PROT_EXEC;
+    if (prot == 0) prot = PROT_READ | PROT_WRITE;
+    size_t total = (size_t)rounded + (size_t)align;
+    uint8_t *base = mmap(NULL, total, prot, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (base == MAP_FAILED) return 3;
+    uintptr_t addr = ((uintptr_t)base + (uintptr_t)align - 1) & ~((uintptr_t)align - 1);
+    size_t prefix = addr - (uintptr_t)base;
+    if (prefix) munmap(base, prefix);
+    size_t suffix = total - prefix - (size_t)rounded;
+    if (suffix) munmap((void *)(addr + (size_t)rounded), suffix);
+    *address = (uint64_t)addr;
+    return 0;
+}
+
+/* DNS-SD (libdns_services, re-exported by libSystem): the simulator does not publish Bonjour services. Registration
+   reports kDNSServiceErr_Unsupported so callers (Flutter's VM service publisher) take their error path. */
+ISIM_GUEST_ABI static int d_DNSServiceRegister(void **sdRef, uint32_t flags, uint32_t interfaceIndex, const char *name,
+                                               const char *regtype, const char *domain, const char *host, uint16_t port,
+                                               uint16_t txtLen, const void *txtRecord, void *callback, void *context) {
+    (void)flags; (void)interfaceIndex; (void)name; (void)regtype; (void)domain; (void)host; (void)port;
+    (void)txtLen; (void)txtRecord; (void)callback; (void)context;
+    if (sdRef) *sdRef = NULL;
+    return -65544;   /* kDNSServiceErr_Unsupported */
+}
+ISIM_GUEST_ABI static int d_DNSServiceSetDispatchQueue(void *sdRef, void *queue) {
+    (void)sdRef; (void)queue; return -65544;
+}
+ISIM_GUEST_ABI static void d_DNSServiceRefDeallocate(void *sdRef) { (void)sdRef; }
+
 #define LIBC_EXTRAS_SHIMS \
-    A("_mprotect", d_mprotect), A("_msync", d_msync), A("_madvise", d_madvise), A("_posix_madvise", d_posix_madvise), \
+    A("_DNSServiceRegister", d_DNSServiceRegister), A("_DNSServiceSetDispatchQueue", d_DNSServiceSetDispatchQueue), \
+    A("_DNSServiceRefDeallocate", d_DNSServiceRefDeallocate), \
+    A("_vm_map", d_vm_map), A("_mprotect", d_mprotect), A("_msync", d_msync), A("_madvise", d_madvise), A("_posix_madvise", d_posix_madvise), \
     A("_minherit", d_minherit), P(mlock), P(munlock), A("_mlockall", d_mlockall), P(munlockall), A("_mincore", d_mincore), \
     A("_getrlimit", d_getrlimit), A("_setrlimit", d_setrlimit), A("_getrusage", d_getrusage), A("_getpriority", d_getpriority), \
     A("_setpriority", d_setpriority), \
@@ -765,6 +820,8 @@ ISIM_GUEST_ABI static int d_sysctlnametomib(const char *name, int *mib, size_t *
     A("_mbrtowc", d_mbrtowc), A("_mbrlen", d_mbrlen), A("_wcrtomb", d_wcrtomb), A("_mbstowcs", d_mbstowcs), A("_wcstombs", d_wcstombs), \
     A("_mbsrtowcs", d_mbsrtowcs), A("_wcsrtombs", d_wcsrtombs), A("_mbsnrtowcs", d_mbsnrtowcs), A("_wcsnrtombs", d_wcsnrtombs), \
     A("_mbtowc", d_mbtowc), A("_wctomb", d_wctomb), A("_btowc", d_btowc), A("_wctob", d_wctob), \
+    A("_mbtowc_l", d_mbtowc_l), A("_mbrtowc_l", d_mbrtowc_l), A("_mbrlen_l", d_mbrlen_l), A("_wcrtomb_l", d_wcrtomb_l), \
+    A("_mbsrtowcs_l", d_mbsrtowcs_l), A("_wcsrtombs_l", d_wcsrtombs_l), A("_mbsnrtowcs_l", d_mbsnrtowcs_l), A("_wcsnrtombs_l", d_wcsnrtombs_l), \
     A("_wcwidth", d_wcwidth), A("_wcswidth", d_wcswidth), I("_wcslcpy", d_wcslcpy), I("_wcslcat", d_wcslcat), P(mbsinit), \
     P(wcscat), P(wcschr), P(wcscmp), P(wcscoll), P(wcscpy), P(wcscspn), P(wcsftime), P(wcsnlen), P(wcsncat), P(wcsncmp), P(wcsncpy), \
     P(wcspbrk), P(wcsrchr), P(wcsspn), P(wcsstr), P(wcstok), P(wcsxfrm), P(wcsdup), P(wcscasecmp), P(wcsncasecmp), \

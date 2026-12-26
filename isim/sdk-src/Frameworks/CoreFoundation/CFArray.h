@@ -34,6 +34,8 @@ CF_EXPORT Boolean CFArrayContainsValue(CFArrayRef theArray, CFRange range, const
 CF_EXPORT CFIndex CFArrayGetFirstIndexOfValue(CFArrayRef theArray, CFRange range, const void *value);
 CF_EXPORT CFIndex CFArrayGetCountOfValue(CFArrayRef theArray, CFRange range, const void *value);
 CF_EXPORT void CFArrayGetValues(CFArrayRef theArray, CFRange range, const void **values);
+typedef void (*CFArrayApplierFunction)(const void *value, void *context);
+CF_EXPORT void CFArrayApplyFunction(CFArrayRef theArray, CFRange range, CFArrayApplierFunction applier, void *context);
 CF_EXPORT void CFArrayAppendValue(CFMutableArrayRef theArray, const void *value);
 CF_EXPORT void CFArrayInsertValueAtIndex(CFMutableArrayRef theArray, CFIndex idx, const void *value);
 CF_EXPORT void CFArraySetValueAtIndex(CFMutableArrayRef theArray, CFIndex idx, const void *value);
@@ -51,6 +53,8 @@ CF_EXPORT Boolean CFDictionaryContainsKey(CFDictionaryRef theDict, const void *k
 CF_EXPORT Boolean CFDictionaryContainsValue(CFDictionaryRef theDict, const void *value);
 CF_EXPORT Boolean CFDictionaryGetValueIfPresent(CFDictionaryRef theDict, const void *key, const void **value);
 CF_EXPORT void CFDictionaryGetKeysAndValues(CFDictionaryRef theDict, const void **keys, const void **values);
+typedef void (*CFDictionaryApplierFunction)(const void *key, const void *value, void *context);
+CF_EXPORT void CFDictionaryApplyFunction(CFDictionaryRef theDict, CFDictionaryApplierFunction applier, void *context);
 CF_EXPORT void CFDictionaryAddValue(CFMutableDictionaryRef theDict, const void *key, const void *value);
 CF_EXPORT void CFDictionarySetValue(CFMutableDictionaryRef theDict, const void *key, const void *value);
 CF_EXPORT void CFDictionaryReplaceValue(CFMutableDictionaryRef theDict, const void *key, const void *value);

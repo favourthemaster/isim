@@ -7,6 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface NSBundle : NSObject
 @property (class, readonly, strong) NSBundle *mainBundle;
 + (nullable instancetype)bundleWithPath:(NSString *)path;
++ (nullable instancetype)bundleWithURL:(NSURL *)url;
 - (nullable instancetype)initWithPath:(NSString *)path;
 + (NSBundle *)bundleForClass:(Class)aClass;
 + (nullable NSBundle *)bundleWithIdentifier:(NSString *)identifier;
@@ -41,6 +42,11 @@ NS_ASSUME_NONNULL_BEGIN
 @interface NSBundle (IsimURLs)
 @property (readonly, copy) NSURL *bundleURL;
 @property (readonly, copy, nullable) NSURL *resourceURL;
+@property (readonly, copy, nullable) NSURL *executableURL;
+@property (readonly, copy, nullable) NSURL *privateFrameworksURL;
+@property (readonly, copy, nullable) NSURL *builtInPlugInsURL;
+@property (readonly, copy, nullable) NSURL *sharedFrameworksURL;
+@property (readonly, copy, nullable) NSURL *publicFrameworksURL;
 - (nullable NSURL *)URLForResource:(nullable NSString *)name withExtension:(nullable NSString *)ext;
 - (nullable NSURL *)URLForResource:(nullable NSString *)name withExtension:(nullable NSString *)ext subdirectory:(nullable NSString *)subpath;
 @end

@@ -470,6 +470,17 @@ id isim_plist_read(const void *bytes, NSUInteger len, NSPropertyListReadOptions 
 id isim_plist_parse(const char *xml, NSUInteger len) { return isim_plist_read(xml, len, NSPropertyListMutableContainers, NULL); }
 NSData *isim_plist_binary(id root) { return [[_IsimBPWriter new] dataFor:root]; }
 
+CFPropertyListRef CFPropertyListCreateWithData(CFAllocatorRef alloc, CFDataRef data, CFOptionFlags options, CFPropertyListFormat *format, CFErrorRef *error) {
+    (void)alloc;
+    if (!data) return NULL;
+    NSError *err = nil;
+    NSPropertyListFormat f = (NSPropertyListFormat)0;
+    id p = [NSPropertyListSerialization propertyListWithData:(__bridge NSData *)data options:(NSPropertyListReadOptions)options format:&f error:&err];
+    if (format) *format = (CFPropertyListFormat)f;
+    if (!p && error && err) *error = (CFErrorRef)CFBridgingRetain(err);
+    return p ? (CFPropertyListRef)CFBridgingRetain(p) : NULL;
+}
+
 @implementation NSPropertyListSerialization
 + (BOOL)propertyList:(id)plist isValidForFormat:(NSPropertyListFormat)format {
     if (format == NSPropertyListOpenStepFormat) return NO;
