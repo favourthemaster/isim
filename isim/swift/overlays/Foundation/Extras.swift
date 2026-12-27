@@ -19,7 +19,7 @@ public struct UUID: Hashable, Comparable, Sendable, CustomStringConvertible, Cod
         self.init(bytes: b)
     }
     public init(uuid: (UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8)) { self.uuid = uuid }
-    public init?(uuidString s: String) {
+    public init?(uuidString s: __shared String) {
         let hex = s.filter { $0 != "-" }
         guard s.count == 36, hex.count == 32 else { return nil }
         var b = [UInt8](); var i = hex.startIndex
@@ -196,7 +196,7 @@ public struct CharacterSet: Hashable, Sendable, SetAlgebra {
     var node: Node
     init(node: Node) { self.node = node }
     public init() { node = .ranges([]) }
-    public init(charactersIn s: String) { node = .ranges(s.unicodeScalars.map { $0.value...$0.value }) }
+    public init(charactersIn s: __shared String) { node = .ranges(s.unicodeScalars.map { $0.value...$0.value }) }
     public init(charactersIn r: ClosedRange<Unicode.Scalar>) { node = .ranges([r.lowerBound.value...r.upperBound.value]) }
     public init(charactersIn r: Range<Unicode.Scalar>) { node = .ranges(r.isEmpty ? [] : [r.lowerBound.value...(r.upperBound.value - 1)]) }
     public init<S: Sequence>(_ s: S) where S.Element == Unicode.Scalar { node = .ranges(s.map { $0.value...$0.value }) }

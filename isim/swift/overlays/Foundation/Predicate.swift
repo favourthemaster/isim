@@ -2,7 +2,7 @@
 // Swift's #Predicate macro (Foundation.Predicate) is not available on isim.
 
 extension NSPredicate {
-    public convenience init(format predicateFormat: String, _ args: CVarArg...) {
+    public convenience init(format predicateFormat: __shared String, _ args: CVarArg...) {
         self.init(format: predicateFormat, argumentArray: args.map { _isimPredicateArgument($0) })
     }
 }

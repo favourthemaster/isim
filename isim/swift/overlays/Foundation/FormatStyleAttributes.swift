@@ -570,7 +570,7 @@ extension TimeZone {
         return "2024a"
     }
     /// a time zone from an abbreviation ("PST", "CET"), as abbreviationDictionary maps it
-    public init?(abbreviation: String) {
+    public init?(abbreviation: __shared String) {
         if let id = TimeZone.abbreviationDictionary[abbreviation], let tz = TimeZone(identifier: id) { self = tz; return }
         guard let ns = NSTimeZone(abbreviation: abbreviation) else { return nil }
         self = ns as TimeZone

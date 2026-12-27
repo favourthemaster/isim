@@ -136,8 +136,8 @@ extension String {
     return out
   }
   public var capitalized: String { capitalized(with: nil) }
-  public init(format: String, _ arguments: CVarArg...) { self.init(format: format, arguments: arguments) }
-  public init(format: String, arguments: [CVarArg]) {
+  public init(format: __shared String, _ arguments: CVarArg...) { self.init(format: format, arguments: arguments) }
+  public init(format: __shared String, arguments: __shared [CVarArg]) {
     self = withVaList(arguments) { NSString(format: format, arguments: $0) as String }
   }
 }
@@ -314,9 +314,9 @@ extension TimeZone: _ObjectiveCBridgeable {
 public struct URL: Hashable, @unchecked Sendable, CustomStringConvertible {
   @usableFromInline let _ns: NSURL
   init(_ns: NSURL) { self._ns = _ns }
-  public init?(string: String) { guard let u = NSURL(string: string) else { return nil }; _ns = u }
-  public init?(string: String, relativeTo base: URL?) { guard let u = NSURL(string: string, relativeTo: base) else { return nil }; _ns = u }
-  public init(fileURLWithPath path: String) { _ns = NSURL(fileURLWithPath: path) }
+  public init?(string: __shared String) { guard let u = NSURL(string: string) else { return nil }; _ns = u }
+  public init?(string: __shared String, relativeTo base: __shared URL?) { guard let u = NSURL(string: string, relativeTo: base) else { return nil }; _ns = u }
+  public init(fileURLWithPath path: __shared String) { _ns = NSURL(fileURLWithPath: path) }
   public init(fileURLWithPath path: String, isDirectory: Bool) { self = NSURL.fileURL(withPath: path, isDirectory: isDirectory) }
   public var absoluteString: String { _ns.absoluteString ?? "" }
   public var scheme: String? { _ns.scheme }

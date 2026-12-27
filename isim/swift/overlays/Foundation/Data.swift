@@ -81,7 +81,7 @@ public struct Data: Hashable, Sendable, RandomAccessCollection, MutableCollectio
         return String(decoding: out, as: UTF8.self)
     }
     public func base64EncodedData(options: Base64EncodingOptions = []) -> Data { Data(base64EncodedString(options: options).utf8) }
-    public init?(base64Encoded s: String, options: Base64DecodingOptions = []) { self.init(base64Encoded: Data(s.utf8), options: options) }
+    public init?(base64Encoded s: __shared String, options: Base64DecodingOptions = []) { self.init(base64Encoded: Data(s.utf8), options: options) }
     public init?(base64Encoded d: Data, options: Base64DecodingOptions = []) {
         var table = [Int](repeating: -1, count: 256)
         for (i, c) in Data.alphabet.enumerated() { table[Int(c)] = i }
@@ -116,7 +116,7 @@ public struct Data: Hashable, Sendable, RandomAccessCollection, MutableCollectio
         public static let noFileProtection = WritingOptions(rawValue: 0x10000000)
         public static let completeFileProtection = WritingOptions(rawValue: 0x20000000)
     }
-    public init(contentsOf url: URL, options: ReadingOptions = []) throws {
+    public init(contentsOf url: __shared URL, options: ReadingOptions = []) throws {
         guard url.isFileURL || url.scheme == nil else { throw _fileError(256, url.absoluteString, "Only file URLs can be read on isim") }
         guard let d = _readFile(url.path) else { throw _fileError(260, url.path, "The file couldn’t be opened because there is no such file.") }
         self = d
@@ -203,7 +203,7 @@ extension String {
         public var description: String { "String.Encoding(\(rawValue))" }
     }
 
-    public init?(data: Data, encoding: Encoding) {
+    public init?(data: __shared Data, encoding: Encoding) {
         switch encoding {
         case .utf8:
             guard let s = _validUTF8(data.bytes) else { return nil }
@@ -229,7 +229,7 @@ extension String {
             return nil
         }
     }
-    public init?<S: Sequence>(bytes: S, encoding: Encoding) where S.Element == UInt8 { self.init(data: Data(bytes), encoding: encoding) }
+    public init?<S: Sequence>(bytes: __shared S, encoding: Encoding) where S.Element == UInt8 { self.init(data: Data(bytes), encoding: encoding) }
 
     public func data(using encoding: Encoding, allowLossyConversion: Bool = false) -> Data? {
         switch encoding {

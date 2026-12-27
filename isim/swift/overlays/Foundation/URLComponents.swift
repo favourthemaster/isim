@@ -5,7 +5,7 @@
 public struct URLQueryItem: Hashable, Sendable, CustomStringConvertible {
     public var name: String
     public var value: String?
-    public init(name: String, value: String?) { self.name = name; self.value = value }
+    public init(name: __shared String, value: __shared String?) { self.name = name; self.value = value }
     public var description: String { value.map { "\(name)=\($0)" } ?? name }
 }
 
@@ -33,7 +33,7 @@ public struct URLComponents: Hashable, Sendable, CustomStringConvertible {
         if !encodingInvalidCharacters { self.init(string: string); return }
         self.init(string: URLComponents._encodeInvalid(string))
     }
-    public init?(url: URL, resolvingAgainstBaseURL resolve: Bool) { self.init(string: url.absoluteString) }
+    public init?(url: __shared URL, resolvingAgainstBaseURL resolve: Bool) { self.init(string: url.absoluteString) }
 
     // MARK: decoded accessors
     public var user: String? {

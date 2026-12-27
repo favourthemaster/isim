@@ -137,7 +137,7 @@ public struct Calendar: Hashable, Sendable, CustomStringConvertible {
     public var firstWeekday: Int
     public var minimumDaysInFirstWeek: Int
 
-    public init(identifier: Identifier) {
+    public init(identifier: __shared Identifier) {
         self.identifier = identifier
         timeZone = .current
         locale = .current
