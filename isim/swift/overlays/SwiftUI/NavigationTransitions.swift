@@ -31,7 +31,7 @@ final class _SUINavStackView: _PassthroughViewBase {
         let e = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(edgePanned(_:)))
         e.edges = .left
         addGestureRecognizer(e); edge = e
-        scrollObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+        scrollObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: Notification) in
             MainActor.assumeIsolated {
                 guard let self, let sv = n.object as? UIScrollView, sv.isDescendant(of: self) else { return }
                 self.scrolled(sv)
@@ -213,7 +213,7 @@ final class _SUIKeyboardBar: _PassthroughViewBase {
         super.init(frame: frame)
         addSubview(backdrop); addSubview(hairline); hairline.backgroundColor = .separator
         accessibilityIdentifier = "isim-keyboard-bar"
-        observer = NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+        observer = NotificationCenter.default.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: nil, using: { [weak self] (n: Notification) in
             let end = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue ?? .zero
             MainActor.assumeIsolated {
                 _SUIKeyboardBar.keyboardTop = end.isEmpty || end.minY >= UIScreen.main.bounds.height ? nil : end.minY

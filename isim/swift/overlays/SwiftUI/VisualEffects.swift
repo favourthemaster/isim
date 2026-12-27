@@ -467,7 +467,7 @@ final class _SUIGeometryEffectView: _PassthroughViewBase {
     private var observer: NSObjectProtocol?
     override init(frame: CGRect) {
         super.init(frame: frame)
-        observer = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+        observer = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: Notification) in
             MainActor.assumeIsolated {
                 guard let self, let sv = n.object as? UIView, self.isDescendant(of: sv) else { return }
                 self.apply()
@@ -655,7 +655,7 @@ final class _SUIScrollWatchView: _PassthroughViewBase {
     private var observer: NSObjectProtocol?
     override init(frame: CGRect) {
         super.init(frame: frame)
-        observer = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+        observer = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: Notification) in
             MainActor.assumeIsolated {
                 guard let self, let sv = n.object as? UIView else { return }
                 if self.outer ? self.isDescendant(of: sv) : sv.isDescendant(of: self) { self.evaluate() }

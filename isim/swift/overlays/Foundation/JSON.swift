@@ -317,7 +317,7 @@ open class JSONEncoder {
     }
     public enum DateEncodingStrategy {
         case deferredToDate, secondsSince1970, millisecondsSince1970, iso8601
-        case formatted(DateFormatterLike)
+        case formatted(DateFormatter)
         case custom((Date, Encoder) throws -> Void)
     }
     public enum DataEncodingStrategy { case deferredToData, base64, custom((Data, Encoder) throws -> Void) }
@@ -586,7 +586,7 @@ final class _SubEncoder: Encoder {
 open class JSONDecoder {
     public enum DateDecodingStrategy {
         case deferredToDate, secondsSince1970, millisecondsSince1970, iso8601
-        case formatted(DateFormatterLike)
+        case formatted(DateFormatter)
         case custom((Decoder) throws -> Date)
     }
     public enum DataDecodingStrategy { case deferredToData, base64, custom((Decoder) throws -> Data) }

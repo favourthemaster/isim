@@ -101,7 +101,7 @@ extension _Graph {
     /// While a scroll view scrolls, frames measured across it move: check the reads inside it.
     func installScrollGeometryObserver() {
         guard scrollGeometryObserver == nil, !geometryReads.isEmpty else { return }
-        scrollGeometryObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+        scrollGeometryObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: Notification) in
             MainActor.assumeIsolated {
                 guard let self, let sv = n.object as? UIView, !self.rendering else { return }
                 for (key, (viewKey, space)) in self.geometryReads {

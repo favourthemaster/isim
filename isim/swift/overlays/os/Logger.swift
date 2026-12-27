@@ -587,3 +587,12 @@ public struct OSAllocatedUnfairLockFlags: OptionSet, Hashable, Sendable {
     /// spin briefly before waiting (isim: a hint only)
     public static let adaptiveSpin = OSAllocatedUnfairLockFlags(rawValue: 0x40000)
 }
+
+// Swift names for the C os_log_type_t cases (Apple's os overlay exposes these on the imported type).
+extension os_log_type_t {
+    public static let `default` = os_log_type_t(rawValue: 0x00)
+    public static let info = os_log_type_t(rawValue: 0x01)
+    public static let debug = os_log_type_t(rawValue: 0x02)
+    public static let error = os_log_type_t(rawValue: 0x10)
+    public static let fault = os_log_type_t(rawValue: 0x11)
+}

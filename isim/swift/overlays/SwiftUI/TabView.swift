@@ -298,7 +298,7 @@ final class _SUIPager: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         // tabBarMinimizeBehavior (iOS 26): scrolling in the selected tab minimizes / expands the bar
-        scrollObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+        scrollObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: Notification) in
             MainActor.assumeIsolated {
                 guard let self, let sv = n.object as? UIScrollView, let c = self.selectedContainer, sv.isDescendant(of: c), let node = self.node else { return }
                 let id = ObjectIdentifier(sv), y = sv.contentOffset.y, dy = y - (self.lastScroll[id] ?? y)

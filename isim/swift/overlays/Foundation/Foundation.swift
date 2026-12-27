@@ -7,6 +7,7 @@
 @_exported @_spi(ISIMFoundation) import FoundationEssentials   // #Predicate and Expression (the macros expand to FoundationEssentials.Predicate)
 
 // TimeInterval is the imported NSTimeInterval typedef (Double), like Apple's Foundation
+public let NSNotFound: Int = Int.max
 
 // MARK: String <-> NSString
 extension String: _ObjectiveCBridgeable {
@@ -211,6 +212,7 @@ public struct Date: Hashable, Comparable, Sendable, CustomStringConvertible {
   public func addingTimeInterval(_ t: Double) -> Date { Date(timeIntervalSinceReferenceDate: timeIntervalSinceReferenceDate + t) }
   public mutating func addTimeInterval(_ t: Double) { timeIntervalSinceReferenceDate += t }
   public static func < (a: Date, b: Date) -> Bool { a.timeIntervalSinceReferenceDate < b.timeIntervalSinceReferenceDate }
+  public static func > (a: Date, b: Date) -> Bool { a.timeIntervalSinceReferenceDate > b.timeIntervalSinceReferenceDate }
   public static func + (d: Date, t: Double) -> Date { d.addingTimeInterval(t) }
   public static func - (d: Date, t: Double) -> Date { d.addingTimeInterval(-t) }
   public static func += (d: inout Date, t: Double) { d.addTimeInterval(t) }
@@ -489,8 +491,7 @@ public func NSLocalizedString(_ key: String, tableName: String? = nil, bundle: B
   bundle.localizedString(forKey: key, value: value, table: tableName)
 }
 
-/// isim: Notification is NSNotification (Apple's Swift overlay has a bridged value type).
-public typealias Notification = NSNotification
+/// Swift Foundation's Notification value type is defined in StockNotification.swift.
 
 // MARK: AnyHashable: NSString/NSNumber keys compare equal to their Swift values (as on Apple platforms),
 // so `userInfo["key"]` finds entries keyed by NSString.
@@ -611,6 +612,8 @@ extension CustomNSError {
         return 1
     }
     public var errorUserInfo: [String: Any] { [:] }
+}
+extension Error where Self: CustomNSError {
     public var _domain: String { Self.errorDomain }
     public var _code: Int { errorCode }
 }

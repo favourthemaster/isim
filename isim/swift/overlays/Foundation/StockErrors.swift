@@ -7,7 +7,7 @@
 
 /// Errors that can be made from an NSError (already declared in Foundation.swift; this file adds the
 /// bridged-stored protocols that refine it).
-public protocol _ErrorCodeProtocol: Equatable, RawRepresentable {
+public protocol _ErrorCodeProtocol: Equatable {
     associatedtype _ErrorType: _BridgedStoredNSError where _ErrorType.Code == Self
 }
 extension _ErrorCodeProtocol {

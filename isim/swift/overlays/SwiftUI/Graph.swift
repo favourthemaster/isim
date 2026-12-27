@@ -52,7 +52,7 @@ extension CGSize { subscript(axis: Axis) -> CGFloat { axis == .horizontal ? widt
     var pendingURLs: [URL] = []
     func installURLObserver() {
         if urlObserver == nil {
-            urlObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimOpenURL"), object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+            urlObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimOpenURL"), object: nil, queue: nil, using: { [weak self] (n: Notification) in
                 guard let url = n.object as? NSURL else { return }
                 let u = url as URL
                 MainActor.assumeIsolated {
@@ -67,7 +67,7 @@ extension CGSize { subscript(axis: Axis) -> CGFloat { axis == .horizontal ? widt
     var activityObserver: NSObjectProtocol?
     func installActivityObserver() {
         if activityObserver == nil {
-            activityObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimContinueUserActivity"), object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+            activityObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimContinueUserActivity"), object: nil, queue: nil, using: { [weak self] (n: Notification) in
                 guard let act = n.object as? NSUserActivity else { return }
                 MainActor.assumeIsolated {
                     guard let self = self else { return }
@@ -109,7 +109,7 @@ extension CGSize { subscript(axis: Axis) -> CGFloat { axis == .horizontal ? widt
         let names = [UIApplication.didBecomeActiveNotification, UIApplication.willResignActiveNotification,
                      UIApplication.didEnterBackgroundNotification, UIApplication.willEnterForegroundNotification]
         for n in names {
-            appObservers.append(NotificationCenter.default.addObserver(forName: n, object: nil, queue: nil, using: { [weak self] (_: NSNotification) in
+            appObservers.append(NotificationCenter.default.addObserver(forName: n, object: nil, queue: nil, using: { [weak self] (_: Notification) in
                 // entering inactive renders at once: willResignActive and didEnterBackground (willEnterForeground and
                 // didBecomeActive) come one after the other, and each phase is seen, as on iOS
                 MainActor.assumeIsolated {

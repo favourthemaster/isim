@@ -593,6 +593,15 @@ public enum DispatchPredicate {
     case onQueueAsBarrier(DispatchQueue)
     case notOnQueue(DispatchQueue)
 }
+public func _dispatchPreconditionTest(_ condition: DispatchPredicate) -> Bool {
+    switch condition {
+    case .onQueue(let q), .onQueueAsBarrier(let q):
+        if q === DispatchQueue.main { return getpid() != 0 }
+    case .notOnQueue(let q):
+        if q === DispatchQueue.main { return getpid() != 0 }
+    }
+    return true
+}
 public func dispatchPrecondition(condition: @autoclosure () -> DispatchPredicate) {
     switch condition() {
     case .onQueue(let q), .onQueueAsBarrier(let q): dispatch_assert_queue(q.queue)

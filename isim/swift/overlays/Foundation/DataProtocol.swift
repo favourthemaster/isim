@@ -94,10 +94,6 @@ extension MutableDataProtocol {
 
 // MARK: - conformances
 
-extension Data: MutableDataProtocol {
-    public var regions: CollectionOfOne<Data> { CollectionOfOne(self) }
-}
-
 extension Array: DataProtocol where Element == UInt8 {
     public var regions: CollectionOfOne<Array<UInt8>> { CollectionOfOne(self) }
 }

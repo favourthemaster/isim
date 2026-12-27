@@ -414,7 +414,7 @@ final class _SUIListScroll: UIScrollView, UIScrollViewDelegate {
         delegate = self
         alwaysBounceVertical = true
         let nc = NotificationCenter.default
-        let token = nc.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+        let token = nc.addObserver(forName: UIResponder.keyboardWillChangeFrameNotification, object: nil, queue: nil, using: { [weak self] (n: Notification) in
             let info = n.userInfo
             let value = info?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue
             let end: CGRect = value?.cgRectValue ?? CGRect.zero

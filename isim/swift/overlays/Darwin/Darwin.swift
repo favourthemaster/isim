@@ -46,3 +46,14 @@ public typealias sig_t = __sighandler_t
 public var SIG_DFL: sig_t? { nil }
 public var SIG_IGN: sig_t { unsafeBitCast(UnsafeRawPointer(bitPattern: 1)!, to: sig_t.self) }
 public var SIG_ERR: sig_t { unsafeBitCast(UnsafeRawPointer(bitPattern: -1)!, to: sig_t.self) }
+
+// POSIX mode bits referenced as Swift globals by stock Swift binaries.
+public let S_IRUSR: UInt16 = 0o400
+public let S_IWUSR: UInt16 = 0o200
+public let S_IXUSR: UInt16 = 0o100
+public let S_IRGRP: UInt16 = 0o040
+public let S_IWGRP: UInt16 = 0o020
+public let S_IXGRP: UInt16 = 0o010
+public let S_IROTH: UInt16 = 0o004
+public let S_IWOTH: UInt16 = 0o002
+public let S_IXOTH: UInt16 = 0o001

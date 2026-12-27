@@ -15,6 +15,8 @@ Classes:
   SwiftName: Bundle
 - Name: NSProcessInfo
   SwiftName: ProcessInfo
+- Name: NSNotification
+  SwiftBridge: Foundation.Notification
 - Name: NSNotificationCenter
   SwiftName: NotificationCenter
 - Name: NSRunLoop

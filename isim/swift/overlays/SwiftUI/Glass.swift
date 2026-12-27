@@ -578,7 +578,7 @@ final class _SUIBackgroundExtensionView: _PassthroughViewBase {
     private var observer: NSObjectProtocol?
     override init(frame: CGRect) {
         super.init(frame: frame)
-        observer = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: NSNotification) in
+        observer = NotificationCenter.default.addObserver(forName: NSNotification.Name("_IsimScrollViewDidScroll"), object: nil, queue: nil, using: { [weak self] (n: Notification) in
             MainActor.assumeIsolated { if let self, let sv = n.object as? UIView, self.isDescendant(of: sv) { self.extend() } }
         })
     }
