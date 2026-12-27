@@ -23,29 +23,29 @@ extension NotificationCenter {
     public protocol MainActorMessage: SendableMetatype {
         associatedtype Subject
         static var name: Notification.Name { get }
-        @MainActor static func makeMessage(_ notification: Notification) -> Self?
-        @MainActor static func makeNotification(_ message: Self) -> Notification
+        @MainActor static func makeMessage(_ notification: NSNotification) -> Self?
+        @MainActor static func makeNotification(_ message: Self) -> NSNotification
     }
     /// A message observed asynchronously, posted from any isolation.
     public protocol AsyncMessage: Sendable {
         associatedtype Subject
         static var name: Notification.Name { get }
-        static func makeMessage(_ notification: Notification) -> Self?
-        static func makeNotification(_ message: Self) -> Notification
+        static func makeMessage(_ notification: NSNotification) -> Self?
+        static func makeNotification(_ message: Self) -> NSNotification
     }
 }
 
 @available(iOS 26.0, macOS 26.0, *)
 extension NotificationCenter.MainActorMessage {
     public static var name: Notification.Name { Notification.Name(String(reflecting: Self.self)) }
-    @MainActor public static func makeMessage(_ notification: Notification) -> Self? { nil }
-    @MainActor public static func makeNotification(_ message: Self) -> Notification { Notification(name: name, object: nil) }
+    @MainActor public static func makeMessage(_ notification: NSNotification) -> Self? { nil }
+    @MainActor public static func makeNotification(_ message: Self) -> NSNotification { NSNotification(name: name, object: nil) }
 }
 @available(iOS 26.0, macOS 26.0, *)
 extension NotificationCenter.AsyncMessage {
     public static var name: Notification.Name { Notification.Name(String(reflecting: Self.self)) }
-    public static func makeMessage(_ notification: Notification) -> Self? { nil }
-    public static func makeNotification(_ message: Self) -> Notification { Notification(name: name, object: nil) }
+    public static func makeMessage(_ notification: NSNotification) -> Self? { nil }
+    public static func makeNotification(_ message: Self) -> NSNotification { NSNotification(name: name, object: nil) }
 }
 
 // ---- the registry of observers behind the tokens ----
@@ -93,7 +93,7 @@ extension NotificationCenter {
             let note = UncheckedBox(value: n)
             let message = UncheckedBox(value: posted.message(in: n, as: Message.self))
             let deliver: @MainActor @Sendable () -> Void = {
-                if let m = message.value ?? Message.makeMessage(note.value) { box.value(m) }
+                if let m = message.value ?? Message.makeMessage(note.value._bridgeToObjectiveC()) { box.value(m) }
             }
             if Thread.isMainThread { MainActor.assumeIsolated { deliver() } }
             else { DispatchQueue.main.async { MainActor.assumeIsolated { deliver() } } }
@@ -116,17 +116,17 @@ extension NotificationCenter {
         addMainActorObserver(Message.self, object: subject, observer)
     }
     @MainActor public func post<Message: MainActorMessage>(_ message: Message, subject: Message.Subject) where Message.Subject: AnyObject {
-        postMessage(Message.makeNotification(message), message, object: subject)
+        postMessage(Notification._unconditionallyBridgeFromObjectiveC(Message.makeNotification(message)), message, object: subject)
     }
     @MainActor public func post<Message: MainActorMessage>(_ message: Message, subject: Message.Subject.Type = Message.Subject.self) {
-        postMessage(Message.makeNotification(message), message, object: nil)
+        postMessage(Notification._unconditionallyBridgeFromObjectiveC(Message.makeNotification(message)), message, object: nil)
     }
 
     // ---- async messages ----
     private func addAsyncObserver<Message: AsyncMessage>(_ type: Message.Type, object: AnyObject?,
                                                         _ observer: @escaping @Sendable (Message) async -> Void) -> ObservationToken {
         let o = addObserver(forName: Message.name, object: object, queue: nil) { n in
-            guard let m = posted.message(in: n, as: Message.self) ?? Message.makeMessage(n) else { return }
+            guard let m = posted.message(in: n, as: Message.self) ?? Message.makeMessage(n._bridgeToObjectiveC()) else { return }
             Task { await observer(m) }
         }
         return ObservationToken(id: registry.add(self, o))
@@ -147,10 +147,10 @@ extension NotificationCenter {
         addAsyncObserver(Message.self, object: subject, observer)
     }
     public func post<Message: AsyncMessage>(_ message: Message, subject: Message.Subject) where Message.Subject: AnyObject {
-        postMessage(Message.makeNotification(message), message, object: subject)
+        postMessage(Notification._unconditionallyBridgeFromObjectiveC(Message.makeNotification(message)), message, object: subject)
     }
     public func post<Message: AsyncMessage>(_ message: Message, subject: Message.Subject.Type = Message.Subject.self) {
-        postMessage(Message.makeNotification(message), message, object: nil)
+        postMessage(Notification._unconditionallyBridgeFromObjectiveC(Message.makeNotification(message)), message, object: nil)
     }
     /// The messages posted from now on, in order (at most `limit` waiting; older ones are dropped).
     public func messages<Identifier: MessageIdentifier, Message: AsyncMessage>(
@@ -171,7 +171,7 @@ extension NotificationCenter {
     private func messageStream<Message: AsyncMessage>(_ type: Message.Type, object: AnyObject?, _ limit: Int) -> AsyncStream<Message> {
         AsyncStream(bufferingPolicy: .bufferingNewest(max(1, limit))) { continuation in
             let o = addObserver(forName: Message.name, object: object, queue: nil) { n in
-                if let m = posted.message(in: n, as: Message.self) ?? Message.makeMessage(n) { continuation.yield(m) }
+                if let m = posted.message(in: n, as: Message.self) ?? Message.makeMessage(n._bridgeToObjectiveC()) { continuation.yield(m) }
             }
             let token = UncheckedBox(value: (self, o))
             continuation.onTermination = { _ in token.value.0.removeObserver(token.value.1) }

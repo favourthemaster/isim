@@ -894,3 +894,37 @@ func _civil(fromDays z0: Int) -> (Int, Int, Int) {
     let m = mp < 10 ? mp + 3 : mp - 9
     return (m <= 2 ? y + 1 : y, m, d)
 }
+
+
+// MARK: - v0.36 ABI compatibility for .formatted(DateFormatterLike)
+extension JSONEncoder.DateEncodingStrategy {
+    public static func formatted(_ formatter: DateFormatterLike) -> JSONEncoder.DateEncodingStrategy {
+        if let df = formatter as? DateFormatter { return .formatted(df) }
+        return .custom { date, encoder in
+            var c = encoder.singleValueContainer()
+            try c.encode(formatter.string(from: date))
+        }
+    }
+}
+extension JSONDecoder.DateDecodingStrategy {
+    public static func formatted(_ formatter: DateFormatterLike) -> JSONDecoder.DateDecodingStrategy {
+        if let df = formatter as? DateFormatter { return .formatted(df) }
+        return .custom { decoder in
+            let c = try decoder.singleValueContainer()
+            let string = try c.decode(String.self)
+            guard let date = formatter.date(from: string) else {
+                throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "Date string does not match format expected by formatter."))
+            }
+            return date
+        }
+    }
+}
+
+@_silgen_name("$s10Foundation11JSONEncoderC20DateEncodingStrategyO9formattedyAeA0C13FormatterLike_pcAEmFWC")
+public func _isimLegacyJSONEncoderFormatted(_ formatter: DateFormatterLike) -> JSONEncoder.DateEncodingStrategy {
+    return .formatted(formatter)
+}
+@_silgen_name("$s10Foundation11JSONDecoderC20DateDecodingStrategyO9formattedyAeA0C13FormatterLike_pcAEmFWC")
+public func _isimLegacyJSONDecoderFormatted(_ formatter: DateFormatterLike) -> JSONDecoder.DateDecodingStrategy {
+    return .formatted(formatter)
+}

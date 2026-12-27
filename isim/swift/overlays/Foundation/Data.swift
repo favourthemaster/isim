@@ -2133,16 +2133,16 @@ public struct Data : Equatable, Hashable, RandomAccessCollection, MutableCollect
     /// - parameter subrange: The range in the data to replace.
     /// - parameter newElements: The replacement bytes.
     @inlinable // This is @inlinable as generic and reasonably small.
-    public mutating func replaceSubrange<ByteCollection : Collection>(_ subrange: Range<Index>, with newElements: ByteCollection) where ByteCollection.Iterator.Element == Data.Iterator.Element {
-        if let contiguous = newElements as? ContiguousBytes {
+    public mutating func replaceSubrange<C: Collection>(_ r: Range<Int>, with c: C) where C.Element == UInt8 {
+        if let contiguous = c as? ContiguousBytes {
             contiguous.withUnsafeBytes { buffer in
-                _representation.replaceSubrange(subrange, with: buffer.baseAddress, count: buffer.count)
+                _representation.replaceSubrange(r, with: buffer.baseAddress, count: buffer.count)
             }
             return
         }
-        let array = Array(newElements)
+        let array = Array(c)
         array.withUnsafeBufferPointer { buffer in
-            _representation.replaceSubrange(subrange, with: buffer.baseAddress, count: buffer.count)
+            _representation.replaceSubrange(r, with: buffer.baseAddress, count: buffer.count)
         }
     }
 
@@ -2549,10 +2549,22 @@ extension Data {
         self.init(representation: bytes.withUnsafeBufferPointer { _Representation(UnsafeRawBufferPointer($0)) })
     }
 
-    /// Source-level convenience for isim's Foundation overlays and apps.
-    internal var bytes: [UInt8] {
+    /// Source-level convenience for isim's Foundation overlays and apps (v0.36 exported ABI).
+    @usableFromInline internal var bytes: [UInt8] {
         get { withUnsafeBytes { Array($0) } }
         set { self = Data(newValue) }
+        _modify {
+            var value = withUnsafeBytes { Array($0) }
+            yield &value
+            self = Data(value)
+        }
+    }
+
+    public var isEmpty: Bool { count == 0 }
+    public var hashValue: Int {
+        var h = Hasher()
+        hash(into: &h)
+        return h.finalize()
     }
 
     public mutating func append(_ byte: UInt8) {

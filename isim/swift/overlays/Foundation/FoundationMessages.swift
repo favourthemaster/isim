@@ -12,8 +12,8 @@ extension UndoManager {
         public typealias Subject = UndoManager
         public static var name: Notification.Name { Notification.Name("NSUndoManagerWillUndoChangeNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -24,8 +24,8 @@ extension UndoManager {
         public static var name: Notification.Name { Notification.Name("NSUndoManagerDidUndoChangeNotification") }
         public var groupIsDiscardable: Bool
         public init(groupIsDiscardable: Bool) { self.groupIsDiscardable = groupIsDiscardable }
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self(groupIsDiscardable: (n.userInfo?["NSUndoManagerGroupIsDiscardableKey"] as? Bool) ?? false) }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil, userInfo: m.groupIsDiscardable ? ["NSUndoManagerGroupIsDiscardableKey": true] : nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self(groupIsDiscardable: (n.userInfo?["NSUndoManagerGroupIsDiscardableKey"] as? Bool) ?? false) }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil, userInfo: m.groupIsDiscardable ? ["NSUndoManagerGroupIsDiscardableKey": true] : nil) }
     }
 }
 
@@ -35,8 +35,8 @@ extension UndoManager {
         public typealias Subject = UndoManager
         public static var name: Notification.Name { Notification.Name("NSUndoManagerWillRedoChangeNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -47,8 +47,8 @@ extension UndoManager {
         public static var name: Notification.Name { Notification.Name("NSUndoManagerDidRedoChangeNotification") }
         public var groupIsDiscardable: Bool
         public init(groupIsDiscardable: Bool) { self.groupIsDiscardable = groupIsDiscardable }
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self(groupIsDiscardable: (n.userInfo?["NSUndoManagerGroupIsDiscardableKey"] as? Bool) ?? false) }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil, userInfo: m.groupIsDiscardable ? ["NSUndoManagerGroupIsDiscardableKey": true] : nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self(groupIsDiscardable: (n.userInfo?["NSUndoManagerGroupIsDiscardableKey"] as? Bool) ?? false) }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil, userInfo: m.groupIsDiscardable ? ["NSUndoManagerGroupIsDiscardableKey": true] : nil) }
     }
 }
 
@@ -58,8 +58,8 @@ extension UndoManager {
         public typealias Subject = UndoManager
         public static var name: Notification.Name { Notification.Name("NSUndoManagerCheckpointNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -69,8 +69,8 @@ extension UndoManager {
         public typealias Subject = UndoManager
         public static var name: Notification.Name { Notification.Name("NSUndoManagerDidOpenUndoGroupNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -80,8 +80,8 @@ extension UndoManager {
         public typealias Subject = UndoManager
         public static var name: Notification.Name { Notification.Name("NSUndoManagerWillCloseUndoGroupNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -92,8 +92,8 @@ extension UndoManager {
         public static var name: Notification.Name { Notification.Name("NSUndoManagerDidCloseUndoGroupNotification") }
         public var groupIsDiscardable: Bool
         public init(groupIsDiscardable: Bool) { self.groupIsDiscardable = groupIsDiscardable }
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self(groupIsDiscardable: (n.userInfo?["NSUndoManagerGroupIsDiscardableKey"] as? Bool) ?? false) }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil, userInfo: m.groupIsDiscardable ? ["NSUndoManagerGroupIsDiscardableKey": true] : nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self(groupIsDiscardable: (n.userInfo?["NSUndoManagerGroupIsDiscardableKey"] as? Bool) ?? false) }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil, userInfo: m.groupIsDiscardable ? ["NSUndoManagerGroupIsDiscardableKey": true] : nil) }
     }
 }
 
@@ -103,8 +103,8 @@ extension UserDefaults {
         public typealias Subject = UserDefaults
         public static var name: Notification.Name { Notification.Name("NSUserDefaultsDidChangeNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -114,8 +114,8 @@ extension UserDefaults {
         public typealias Subject = UserDefaults
         public static var name: Notification.Name { Notification.Name("NSUserDefaultsSizeLimitExceededNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -125,8 +125,8 @@ extension NSMetadataQuery {
         public typealias Subject = NSMetadataQuery
         public static var name: Notification.Name { Notification.Name("NSMetadataQueryDidStartGatheringNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -136,8 +136,8 @@ extension NSMetadataQuery {
         public typealias Subject = NSMetadataQuery
         public static var name: Notification.Name { Notification.Name("NSMetadataQueryDidFinishGatheringNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -147,8 +147,8 @@ extension Calendar {
         public typealias Subject = NSCalendar
         public static var name: Notification.Name { Notification.Name("NSCalendarDayChangedNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -158,8 +158,8 @@ extension Date {
         public typealias Subject = NSDate
         public static var name: Notification.Name { Notification.Name("NSSystemClockDidChangeNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -170,8 +170,8 @@ extension TimeZone {
         public static var name: Notification.Name { Notification.Name("NSSystemTimeZoneDidChangeNotification") }
         public var previousTimeZone: TimeZone?
         public init(previousTimeZone: TimeZone?) { self.previousTimeZone = previousTimeZone }
-        public static func makeMessage(_ n: Notification) -> Self? { Self(previousTimeZone: (n.object as? NSTimeZone).map { $0 as TimeZone }) }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: m.previousTimeZone.map { $0 as NSTimeZone }) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self(previousTimeZone: (n.object as? NSTimeZone).map { $0 as TimeZone }) }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: m.previousTimeZone.map { $0 as NSTimeZone }) }
     }
 }
 
@@ -181,8 +181,8 @@ extension Locale {
         public typealias Subject = NSLocale
         public static var name: Notification.Name { Notification.Name("kCFLocaleCurrentLocaleDidChangeNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -192,8 +192,8 @@ extension Bundle {
         public typealias Subject = Bundle
         public static var name: Notification.Name { Notification.Name("NSBundleDidLoadNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -203,8 +203,8 @@ extension ProcessInfo {
         public typealias Subject = ProcessInfo
         public static var name: Notification.Name { Notification.Name("NSProcessInfoPowerStateDidChangeNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -214,8 +214,8 @@ extension ProcessInfo {
         public typealias Subject = ProcessInfo
         public static var name: Notification.Name { Notification.Name("NSProcessInfoThermalStateDidChangeNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -226,8 +226,8 @@ extension FileHandle {
         public static var name: Notification.Name { Notification.Name("NSFileHandleConnectionAcceptedNotification") }
         public var fileHandleItem: Result<FileHandle, POSIXError>
         public init(fileHandleItem: Result<FileHandle, POSIXError>) { self.fileHandleItem = fileHandleItem }
-        public static func makeMessage(_ n: Notification) -> Self? { Self(fileHandleItem: _fileHandleResult(n.userInfo, key: "NSFileHandleNotificationFileHandleItem", as: FileHandle.self)) }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil, userInfo: _fileHandleUserInfo(m.fileHandleItem, key: "NSFileHandleNotificationFileHandleItem")) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self(fileHandleItem: _fileHandleResult(n.userInfo, key: "NSFileHandleNotificationFileHandleItem", as: FileHandle.self)) }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil, userInfo: _fileHandleUserInfo(m.fileHandleItem, key: "NSFileHandleNotificationFileHandleItem")) }
     }
 }
 
@@ -237,8 +237,8 @@ extension FileHandle {
         public typealias Subject = FileHandle
         public static var name: Notification.Name { Notification.Name("NSFileHandleDataAvailableNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -249,8 +249,8 @@ extension FileHandle {
         public static var name: Notification.Name { Notification.Name("NSFileHandleReadToEndOfFileCompletionNotification") }
         public var dataItem: Result<Data, POSIXError>
         public init(dataItem: Result<Data, POSIXError>) { self.dataItem = dataItem }
-        public static func makeMessage(_ n: Notification) -> Self? { Self(dataItem: _fileHandleResult(n.userInfo, key: "NSFileHandleNotificationDataItem", as: Data.self)) }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil, userInfo: _fileHandleUserInfo(m.dataItem, key: "NSFileHandleNotificationDataItem")) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self(dataItem: _fileHandleResult(n.userInfo, key: "NSFileHandleNotificationDataItem", as: Data.self)) }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil, userInfo: _fileHandleUserInfo(m.dataItem, key: "NSFileHandleNotificationDataItem")) }
     }
 }
 
@@ -261,8 +261,8 @@ extension FileHandle {
         public static var name: Notification.Name { Notification.Name("NSFileHandleReadCompletionNotification") }
         public var dataItem: Result<Data, POSIXError>
         public init(dataItem: Result<Data, POSIXError>) { self.dataItem = dataItem }
-        public static func makeMessage(_ n: Notification) -> Self? { Self(dataItem: _fileHandleResult(n.userInfo, key: "NSFileHandleNotificationDataItem", as: Data.self)) }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil, userInfo: _fileHandleUserInfo(m.dataItem, key: "NSFileHandleNotificationDataItem")) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self(dataItem: _fileHandleResult(n.userInfo, key: "NSFileHandleNotificationDataItem", as: Data.self)) }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil, userInfo: _fileHandleUserInfo(m.dataItem, key: "NSFileHandleNotificationDataItem")) }
     }
 }
 
@@ -272,8 +272,8 @@ extension Port {
         public typealias Subject = Port
         public static var name: Notification.Name { Notification.Name("NSPortDidBecomeInvalidNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -283,8 +283,8 @@ extension FileManager {
         public typealias Subject = FileManager
         public static var name: Notification.Name { Notification.Name("NSUbiquityIdentityDidChangeNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -294,8 +294,8 @@ extension HTTPCookieStorage {
         public typealias Subject = HTTPCookieStorage
         public static var name: Notification.Name { Notification.Name("NSHTTPCookieManagerCookiesChangedNotification") }
         public init() {}
-        public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -305,8 +305,8 @@ extension NSExtensionContext {
         public typealias Subject = NSExtensionContext
         public static var name: Notification.Name { Notification.Name("NSExtensionHostDidBecomeActiveNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -316,8 +316,8 @@ extension NSExtensionContext {
         public typealias Subject = NSExtensionContext
         public static var name: Notification.Name { Notification.Name("NSExtensionHostWillResignActiveNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -327,8 +327,8 @@ extension NSExtensionContext {
         public typealias Subject = NSExtensionContext
         public static var name: Notification.Name { Notification.Name("NSExtensionHostDidEnterBackgroundNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
@@ -338,8 +338,8 @@ extension NSExtensionContext {
         public typealias Subject = NSExtensionContext
         public static var name: Notification.Name { Notification.Name("NSExtensionHostWillEnterForegroundNotification") }
         public init() {}
-        @MainActor public static func makeMessage(_ n: Notification) -> Self? { Self() }
-        @MainActor public static func makeNotification(_ m: Self) -> Notification { Notification(name: name, object: nil) }
+        @MainActor public static func makeMessage(_ n: NSNotification) -> Self? { Self() }
+        @MainActor public static func makeNotification(_ m: Self) -> NSNotification { NSNotification(name: name, object: nil) }
     }
 }
 
