@@ -745,6 +745,18 @@ static void swift_subclasses_of_image(const struct objc_image *img) {
 
 void objc_rt_load_image(const struct objc_image *img) {
     uint64_t n;
+    /* Swift 6.2 moved the "is Swift" class-data bit on Apple platforms from bit 0 (legacy binaries, Xcode <= 16) to
+     * bit 1 (SWIFT_CLASS_IS_SWIFT_MASK 2; what this Swift 6.2 runtime checks). Convert legacy Swift class metadata
+     * when its image loads, as Swift's setAsTypeMetadata does at runtime. */
+    Class *classlist = img->find_section(img, "__objc_classlist", &n);
+    for (uint64_t i = 0; i < n / 8; i++) {
+        Class c = classlist[i];
+        if (!c || is_class_stub(c)) continue;
+        for (int meta = 0; meta < 2; meta++) {
+            Class k = meta ? c->isa : c;
+            if (k && !is_class_stub(k) && (k->data & 3) == 1) k->data = (k->data & ~(uintptr_t)3) | 2;
+        }
+    }
     static const char *const refsects[] = { "__objc_classrefs", "__objc_superrefs" };
     for (int k = 0; k < 2; k++) {                 /* references to Swift class stubs become the classes */
         Class *refs = img->find_section(img, refsects[k], &n);
