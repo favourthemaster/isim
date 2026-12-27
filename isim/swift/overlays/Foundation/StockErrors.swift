@@ -65,13 +65,6 @@ extension _BridgedNSError {
     public func hash(into hasher: inout Hasher) { hasher.combine(rawValue) }
 }
 
-// The Error protocol's bridged NSError requirements: the Swift runtime reads these witnesses when
-/// converting a Swift error to NSError (see _getErrorDefaultUserInfo / _convertErrorToNSError).
-extension Error where Self: CustomNSError {
-    public var _domain: String { Self.errorDomain }
-    public var _code: Int { errorCode }
-}
-
 extension CocoaError.Code: _ErrorCodeProtocol { public typealias _ErrorType = CocoaError }
 extension CocoaError: _BridgedStoredNSError {
     public var _nsError: NSError { NSError(domain: CocoaError.errorDomain, code: code.rawValue, userInfo: errorUserInfo) }
