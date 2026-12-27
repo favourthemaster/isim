@@ -56,8 +56,6 @@ public protocol _BridgedNSError: _ObjectiveCBridgeableError, RawRepresentable, H
     static var _nsErrorDomain: String { get }
 }
 extension _BridgedNSError {
-    public var _domain: String { Self._nsErrorDomain }
-    public var _code: Int { Int(rawValue) }
     public init?(_bridgedNSError error: __shared NSError) {
         guard error.domain == Self._nsErrorDomain, let v = RawValue(exactly: error.code) else { return nil }
         self.init(rawValue: v)
