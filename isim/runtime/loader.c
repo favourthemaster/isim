@@ -290,6 +290,13 @@ static uint64_t resolve(struct image *im, int ordinal, const char *sym, int weak
         if (p) { a = (uint64_t)(uintptr_t)p; found = 1; }
     }
     if (found) return interpose(im, sym, a);
+    /* Stock binaries bind Objective-C class symbols to the framework that declared them in Apple's SDK;
+       isim's frameworks place some classes differently (e.g. NSLayoutConstraint lives in UIKit). Resolve
+       Objective-C class lookups from any loaded image before treating them as unresolved. */
+    if (!found && ordinal > 0 && !strncmp(sym, "_OBJC_CLASS_$_", 14)) {
+        void *p = isim_lookup_symbol(sym);
+        if (p) { a = (uint64_t)(uintptr_t)p; found = 1; }
+    }
     if (weak) return 0;
     unresolved_count++;
     fprintf(stderr, "isim: warning: unresolved symbol %s (expected in %s, referenced from %s)\n", sym, from, im->path);

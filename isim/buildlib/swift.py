@@ -272,6 +272,10 @@ class Swift:
                  "-D__STDC_LIMIT_MACROS", "-D__STDC_CONSTANT_MACROS"]
         name_of = lambda f: (os.path.relpath(f, S) if not f.startswith(SW) else os.path.relpath(f, SW)).replace("/", "_")
         objs = self.cxx_objs(files, f"{SW}/obj/runtime", flags, name_of=name_of)
+        # stock Swift binaries call __swift_stdlib_operatingSystemVersion for availability checks; isim's stdlib
+        # runtime is built without SWIFT_RUNTIME_OS_VERSIONING, so provide the ABI function from isim's emulated OS version.
+        objs.append(self.c.compile("swift/stock_runtime.c", f"{SW}/obj/runtime/stock_runtime.o",
+                                   [self.c.cc, "-target", TRIPLE, "-isysroot", SDK, "-O2"], order_only=self.c.header_stamps))
         return objs
 
     def core(self):
@@ -1024,7 +1028,7 @@ AudioToolbox -lswiftObjectiveC -lswiftFoundation -lswiftDispatch -lswift_Concurr
 CoreVideo -lswiftObjectiveC -lswiftFoundation -lswiftCoreGraphics -framework Foundation -framework CoreGraphics
 Metal -lswiftObjectiveC -lswiftFoundation -lswiftUIKit -lswiftCoreGraphics -lswiftDispatch -framework Foundation -framework Metal -framework UIKit -framework CoreGraphics   # issue #328: Apple's Swift forms (arrays, ranges); #329: CAMetalLayer, CAMetalDisplayLink
 CoreImage -lswiftObjectiveC -lswiftFoundation -lswiftCoreVideo -lswiftCoreGraphics -framework Foundation -framework CoreGraphics -framework CoreImage   # CVPixelBuffer APIs
-CoreMedia -lswiftObjectiveC -lswiftFoundation -lswiftCoreVideo -lswiftAudioToolbox -lswiftCoreGraphics -framework Foundation -framework CoreGraphics -alias _$s9CoreMedia17CMTIME_IS_NUMERICySbSo6CMTimeaF _$s9CoreMedia17CMTIME_IS_NUMERICySbAA6CMTimeVF   # stock CoreMedia.CMTime ABI spelling
+CoreMedia -lswiftObjectiveC -lswiftFoundation -lswiftCoreVideo -lswiftAudioToolbox -lswiftCoreGraphics -framework Foundation -framework CoreGraphics -alias _$s9CoreMedia17CMTIME_IS_NUMERICySbSo6CMTimeaF _$s9CoreMedia17CMTIME_IS_NUMERICySbAA6CMTimeVF   # stock CoreMedia.CMTime ABI spelling -alias _$sSo6CMTimea9CoreMediaE5value9timescaleABs5Int64V_s5Int32VtcfC _$s9CoreMedia6CMTimeV5value9timescaleACs5Int64V_s5Int32VtcfC -alias _$sSo6CMTimea9CoreMediaE9isNumericSbvg _$s9CoreMedia6CMTimeV9isNumericSbvg   # stock C-struct CMTime extension ABI spellings
 VideoToolbox -lswiftObjectiveC -lswiftFoundation -lswiftAudioToolbox -lswiftCoreMedia -lswiftCoreVideo -lswiftCoreGraphics -framework Foundation -framework CoreGraphics -lisim_host
 AVFoundation -lswiftObjectiveC -lswiftFoundation -lswiftDispatch -lswift_Concurrency -lswiftCoreMedia -lswiftCoreVideo -lswiftAudioToolbox -lswiftCoreMIDI -lswiftUIKit -lswiftCoreGraphics -lswiftCoreImage -framework Foundation -framework UIKit -framework CoreGraphics -framework CoreImage -framework CoreMIDI -lisim_host
 simd

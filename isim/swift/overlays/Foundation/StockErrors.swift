@@ -7,7 +7,7 @@
 
 /// Errors that can be made from an NSError (already declared in Foundation.swift; this file adds the
 /// bridged-stored protocols that refine it).
-public protocol _ErrorCodeProtocol: Equatable {
+public protocol _ErrorCodeProtocol: Equatable, RawRepresentable {
     associatedtype _ErrorType: _BridgedStoredNSError where _ErrorType.Code == Self
 }
 extension _ErrorCodeProtocol {
@@ -37,7 +37,7 @@ extension _BridgedStoredNSError {
     public var errorCode: Int { _nsError.code }
     public var errorUserInfo: [String: Any] {
         var r: [String: Any] = [:]
-        for (k, v) in _nsError.userInfo { if let key = k as? String { r[key] = v } }
+        for (k, v) in _nsError.userInfo { r[k] = v }
         return r
     }
     public var userInfo: [String: Any] { errorUserInfo }
@@ -77,7 +77,7 @@ extension CocoaError: _BridgedStoredNSError {
     public var _nsError: NSError { NSError(domain: CocoaError.errorDomain, code: code.rawValue, userInfo: errorUserInfo) }
     public init(_nsError error: NSError) {
         var info: [String: Any] = [:]
-        for (k, v) in error.userInfo { if let key = k as? String { info[key] = v } }
+        for (k, v) in error.userInfo { info[k] = v }
         self.init(CocoaError.Code(rawValue: error.code), userInfo: info)
     }
 }
@@ -87,7 +87,7 @@ extension URLError: _BridgedStoredNSError {
     public var _nsError: NSError { NSError(domain: URLError.errorDomain, code: code.rawValue, userInfo: errorUserInfo) }
     public init(_nsError error: NSError) {
         var info: [String: Any] = [:]
-        for (k, v) in error.userInfo { if let key = k as? String { info[key] = v } }
+        for (k, v) in error.userInfo { info[k] = v }
         self.init(URLError.Code(rawValue: error.code), userInfo: info)
     }
 }
@@ -97,7 +97,7 @@ extension POSIXError: _BridgedStoredNSError {
     public var _nsError: NSError { NSError(domain: POSIXError.errorDomain, code: Int(code.rawValue), userInfo: errorUserInfo) }
     public init(_nsError error: NSError) {
         var info: [String: Any] = [:]
-        for (k, v) in error.userInfo { if let key = k as? String { info[key] = v } }
+        for (k, v) in error.userInfo { info[k] = v }
         self.init(POSIXErrorCode(rawValue: Int32(truncatingIfNeeded: error.code)) ?? .EINVAL, userInfo: info)
     }
 }
@@ -107,7 +107,7 @@ extension MachError: _BridgedStoredNSError {
     public var _nsError: NSError { NSError(domain: MachError.errorDomain, code: Int(code.rawValue), userInfo: errorUserInfo) }
     public init(_nsError error: NSError) {
         var info: [String: Any] = [:]
-        for (k, v) in error.userInfo { if let key = k as? String { info[key] = v } }
+        for (k, v) in error.userInfo { info[k] = v }
         self.init(MachErrorCode(rawValue: Int32(truncatingIfNeeded: error.code)) ?? .success, userInfo: info)
     }
 }
