@@ -611,12 +611,12 @@ extension CustomNSError {
         return 1
     }
     public var errorUserInfo: [String: Any] { [:] }
-    public var _domain: String { Self.errorDomain }
-    public var _code: Int { errorCode }
+    @_disfavoredOverload public var _domain: String { Self.errorDomain }
+    @_disfavoredOverload public var _code: Int { errorCode }
 }
 extension CustomNSError where Self: RawRepresentable, Self.RawValue: FixedWidthInteger {
     public var errorCode: Int { numericCast(rawValue) }
-    public var _code: Int { errorCode }
+    @_disfavoredOverload public var _code: Int { errorCode }
 }
 extension Error {
     public var localizedDescription: String { _convertErrorToNSError(self).localizedDescription }
