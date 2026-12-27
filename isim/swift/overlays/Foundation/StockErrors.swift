@@ -8,9 +8,9 @@
 /// Errors that can be made from an NSError (already declared in Foundation.swift; this file adds the
 /// bridged-stored protocols that refine it).
 public protocol _ErrorCodeProtocol: Equatable {
-    associatedtype _ErrorType: _BridgedStoredNSError where _ErrorType.Code == Self
+    associatedtype _ErrorType: _BridgedStoredNSError
 }
-extension _ErrorCodeProtocol {
+extension _ErrorCodeProtocol where Self == _ErrorType.Code {
     /// Allow one to match an error code against an arbitrary error.
     public static func ~= (match: Self, error: Error) -> Bool {
         guard let specificError = error as? Self._ErrorType else { return false }
@@ -56,6 +56,8 @@ public protocol _BridgedNSError: _ObjectiveCBridgeableError, RawRepresentable, H
     static var _nsErrorDomain: String { get }
 }
 extension _BridgedNSError {
+    public var _domain: String { Self._nsErrorDomain }
+    public var _code: Int { Int(rawValue) }
     public init?(_bridgedNSError error: __shared NSError) {
         guard error.domain == Self._nsErrorDomain, let v = RawValue(exactly: error.code) else { return nil }
         self.init(rawValue: v)

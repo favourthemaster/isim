@@ -1,6 +1,6 @@
 // Apple's Swift Foundation value type for notifications (stock Swift apps expect the nominal
 // Foundation.Notification struct, not NSNotification's typealias). Bridges to isim's NSNotification.
-public struct Notification: Equatable, Hashable, CustomReflectable, _ObjectiveCBridgeable, @unchecked Sendable {
+public struct Notification: Equatable, Hashable, CustomReflectable, @unchecked Sendable {
     public typealias ReferenceType = NSNotification
     public typealias Name = NSNotification.Name
 

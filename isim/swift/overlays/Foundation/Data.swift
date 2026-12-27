@@ -327,7 +327,7 @@ internal final class __DataStorage : @unchecked Sendable {
     @usableFromInline // This is not @inlinable as a non-trivial, non-convenience initializer.
     init(length: Int) {
         precondition(length < __DataStorage.maxSize)
-        var capacity = (length < 1024 * 1024 * 1024) ? length + (length >> 2) : length
+        let capacity = (length < 1024 * 1024 * 1024) ? length + (length >> 2) : length
 
         let clear = __DataStorage.shouldAllocateCleared(length)
         _bytes = __DataStorage.allocate(capacity, clear)!
@@ -340,7 +340,7 @@ internal final class __DataStorage : @unchecked Sendable {
 
     @usableFromInline // This is not @inlinable as a non-convenience initializer.
     init(capacity capacity_: Int = 0) {
-        var capacity = capacity_
+        let capacity = capacity_
         precondition(capacity < __DataStorage.maxSize)
         _length = 0
         _bytes = __DataStorage.allocate(capacity, false)!
@@ -2347,7 +2347,7 @@ public struct Data : Equatable, Hashable, RandomAccessCollection, MutableCollect
 
             if bufferIdx == 0 {
                 var buffer = _buffer
-                Swift.withUnsafeMutableBytes(of: &buffer) {
+                _ = Swift.withUnsafeMutableBytes(of: &buffer) {
                     $0.withMemoryRebound(to: UInt8.self) {
                         // populate the buffer
                         _data.copyBytes(to: $0, from: idx..<(_endIdx - idx > bufferSize ? idx + bufferSize : _endIdx))
