@@ -79,6 +79,10 @@ module Dispatch [system] [extern_c] {
   header "dispatch/dispatch.h"
   export *
 }
+module _OSDispatchCompat [system] {
+  header "_OSDispatchCompat.h"
+  export *
+}
 module notify [system] [extern_c] {
   header "notify.h"
   header "notify_keys.h"
