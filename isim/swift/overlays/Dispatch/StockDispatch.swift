@@ -74,6 +74,19 @@ extension OS_dispatch_queue {
     }
 }
 
+// Stock Swift binaries call the Apple initializer symbol for DispatchQueue(label:qos:attributes:autoreleaseFrequency:target:);
+// emit it with the exact Apple mangled name as a plain Swift function (same argument/return ABI).
+@_silgen_name("$sSo17OS_dispatch_queueC8DispatchE5label3qos10attributes20autoreleaseFrequency6targetABSS_AC0D3QoSVAbCE10AttributesVAbCE011AutoreleaseI0OABSgtcfC")
+public func _isimStockDispatchQueueInit(label: String, qos: DispatchQoS, attributes: OS_dispatch_queue.Attributes,
+                                       autoreleaseFrequency: OS_dispatch_queue.AutoreleaseFrequency,
+                                       target: OS_dispatch_queue?) -> OS_dispatch_queue {
+    var attr: dispatch_queue_attr_t? = attributes.contains(.concurrent) ? _isim_dispatch_concurrent_attr() : nil
+    if attributes.contains(.initiallyInactive) { attr = dispatch_queue_attr_make_initially_inactive(attr) }
+    let targetQueue: dispatch_queue_t? = target.map { unsafeBitCast($0, to: dispatch_queue_t.self) }
+    let q = label.withCString { dispatch_queue_create_with_target($0, attr, targetQueue) }!
+    return unsafeBitCast(q, to: OS_dispatch_queue.self)
+}
+
 extension OS_dispatch_group {
     private var _isimRawGroup: dispatch_group_t { unsafeBitCast(self, to: dispatch_group_t.self) }
 
