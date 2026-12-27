@@ -23,9 +23,6 @@ public var stderr: UnsafeMutablePointer<FILE> {
     set { __stderrp = newValue }
 }
 
-/// MacTypes.h constant `noErr` (imported by Apple's Darwin overlay; the C header is not in isim's Swift module map)
-public let noErr: Int32 = 0
-
 // open(2), openat(2)
 public func open(_ path: UnsafePointer<CChar>, _ oflag: Int32) -> Int32 { _isim_open(path, oflag, 0) }
 public func open(_ path: UnsafePointer<CChar>, _ oflag: Int32, _ mode: mode_t) -> Int32 { _isim_open(path, oflag, Int32(mode)) }
