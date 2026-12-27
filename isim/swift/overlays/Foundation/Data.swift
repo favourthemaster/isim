@@ -2728,7 +2728,7 @@ extension String {
 
 // MARK: - StringProtocol API expected by stock Swift binaries
 extension StringProtocol {
-    public func contains<T: StringProtocol>(_ other: T) -> Bool { String(self).contains(String(other)) }
+    public func contains<T: StringProtocol>(_ other: T) -> Bool { (String(self) as NSString).range(of: String(other)).location != NSNotFound }
     public func appending<T: StringProtocol>(_ other: T) -> String { String(self) + String(other) }
     public var hash: Int { hashValue }
     public func data(using encoding: String.Encoding, allowLossyConversion: Bool = false) -> Data? {
