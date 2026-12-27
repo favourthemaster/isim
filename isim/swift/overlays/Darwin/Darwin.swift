@@ -2,6 +2,7 @@
 // macros like `errno` or call variadic C functions (open, fcntl, ioctl), so these wrappers make them callable; they
 // call isim's libSystem, which translates Darwin values (O_NONBLOCK, F_GETLK, FIONBIO, ...) to the host's.
 @_exported import Darwin
+// Swift 6.1 stock compatibility: noErr getter is provided by StockCompat.c (target symbol without C enum ambiguity).
 
 /// The calling thread's errno (Darwin values; isim's libSystem translates the host's)
 public var errno: Int32 {
