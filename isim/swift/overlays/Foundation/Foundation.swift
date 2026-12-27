@@ -617,9 +617,11 @@ extension Error where Self: CustomNSError {
     public var _domain: String { Self.errorDomain }
     public var _code: Int { errorCode }
 }
+extension Error where Self: CustomNSError, Self: RawRepresentable, Self.RawValue: FixedWidthInteger {
+    public var _code: Int { errorCode }
+}
 extension CustomNSError where Self: RawRepresentable, Self.RawValue: FixedWidthInteger {
     public var errorCode: Int { numericCast(rawValue) }
-    public var _code: Int { errorCode }
 }
 extension Error {
     public var localizedDescription: String { _convertErrorToNSError(self).localizedDescription }
