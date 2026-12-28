@@ -76,8 +76,7 @@ extension NSNumber {
 }
 // like Apple's overlay: string literals where an NSString is expected (NSCache<NSString, _> keys, ...)
 extension NSString: ExpressibleByStringLiteral, ExpressibleByUnicodeScalarLiteral, ExpressibleByExtendedGraphemeClusterLiteral {
-    public convenience init(stringLiteral value: StaticString) { self.init(string: value.description) }
-    public required convenience init(stringLiteral value: String) { self.init(string: value) }
+    public required convenience init(stringLiteral value: StaticString) { self.init(string: value.description) }
     public required convenience init(unicodeScalarLiteral value: String) { self.init(string: value) }
     public required convenience init(extendedGraphemeClusterLiteral value: String) { self.init(string: value) }
 }
