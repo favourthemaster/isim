@@ -18,9 +18,9 @@ public struct SharedSecret: ContiguousBytes, CustomStringConvertible, Equatable,
         var out = [UInt8](), counter: UInt32 = 1
         while out.count < outputByteCount {
             var h = H()
-            h.update(data: bytes)
-            h.update(data: [UInt8(counter >> 24), UInt8((counter >> 16) & 0xff), UInt8((counter >> 8) & 0xff), UInt8(counter & 0xff)])
-            h.update(data: info)
+            _updateContiguousBytes(&h, bytes)
+            _updateContiguousBytes(&h, [UInt8(counter >> 24), UInt8((counter >> 16) & 0xff), UInt8((counter >> 8) & 0xff), UInt8(counter & 0xff)])
+            _updateContiguousBytes(&h, info)
             out += Array(h.finalize()); counter += 1
         }
         return SymmetricKey(data: Array(out.prefix(outputByteCount)))
@@ -199,6 +199,13 @@ public enum Curve25519 {
             public var rawRepresentation: Data { Data(bytes) }
             public func isValidSignature<S: ContiguousBytes, D: ContiguousBytes>(_ signature: S, for data: D) -> Bool {
                 let sig = _bytes(signature), msg = _bytes(data)
+                guard sig.count == 64 else { return false }
+                _requireCrypto()
+                return bytes.withUnsafeBufferPointer { p in msg.withUnsafeBytes { m in sig.withUnsafeBufferPointer {
+                    isim_crypto_ed25519_verify(p.baseAddress!, m.baseAddress, m.count, $0.baseAddress!) } } } == 1
+            }
+            public func isValidSignature<S: DataProtocol, D: DataProtocol>(_ signature: S, for data: D) -> Bool {
+                let sig = _dataBytes(signature), msg = _dataBytes(data)
                 guard sig.count == 64 else { return false }
                 _requireCrypto()
                 return bytes.withUnsafeBufferPointer { p in msg.withUnsafeBytes { m in sig.withUnsafeBufferPointer {

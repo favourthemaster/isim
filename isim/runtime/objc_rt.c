@@ -807,6 +807,19 @@ Class objc_lookUpClass(const char *name) {
     if (!name) return NULL;
     Class c = lookup_class_raw(name);
     if (!c) getclass_hook(name, &c);
+    /* Swift classes with library evolution keep their metadata behind a lazy
+     * initializer (RO_HAS_SWIFT_INITIALIZER). Swift normally runs it through the
+     * metadata accessor, but when Swift resolves an Objective-C-mangled class
+     * through objc_getClass (createObjCClassType) it hands the class straight to
+     * swift_checkMetadataState, whose singleton cache is empty until that
+     * initializer runs. Run it here, as the ObjC runtime does when it realizes
+     * a class it reaches first. */
+    if (c && c->rt && !c->rt->swift_inited && (ro_of(c)->flags & RO_HAS_SWIFT_INITIALIZER)) {
+        pthread_once(&rt_once, rt_init_once);
+        pthread_mutex_lock(&init_lock);
+        swift_initialize(c);
+        pthread_mutex_unlock(&init_lock);
+    }
     return c;
 }
 Class objc_getClass(const char *name) { return objc_lookUpClass(name); }

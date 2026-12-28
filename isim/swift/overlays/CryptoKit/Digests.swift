@@ -36,6 +36,9 @@ public protocol Digest: Hashable, ContiguousBytes, CustomStringConvertible, Sequ
 }
 extension Digest {
     public static func == <D: ContiguousBytes>(lhs: Self, rhs: D) -> Bool { _safeEqual(_bytes(lhs), _bytes(rhs)) }
+    public func makeIterator() -> IndexingIterator<[UInt8]> {
+        withUnsafeBytes { Array($0).makeIterator() }
+    }
 }
 
 public protocol HashFunction {
@@ -48,9 +51,14 @@ public protocol HashFunction {
 extension HashFunction {
     public static var byteCount: Int { Digest.byteCount }
     public mutating func update<D: ContiguousBytes>(data: D) { data.withUnsafeBytes { update(bufferPointer: $0) } }
+    public mutating func update<D: DataProtocol>(data: D) {
+        data.regions.forEach { region in region.withUnsafeBytes { update(bufferPointer: $0) } }
+    }
     public static func hash<D: ContiguousBytes>(data: D) -> Digest { var h = Self(); h.update(data: data); return h.finalize() }
     public static func hash(bufferPointer: UnsafeRawBufferPointer) -> Digest { var h = Self(); h.update(bufferPointer: bufferPointer); return h.finalize() }
 }
+@inline(__always) func _updateContiguousBytes<H: HashFunction, D: ContiguousBytes>(_ h: inout H, _ data: D) { h.update(data: data) }
+@inline(__always) func _dataBytes<D: DataProtocol>(_ d: D) -> [UInt8] { Array(d) }
 
 public protocol MessageAuthenticationCode: Hashable, ContiguousBytes, CustomStringConvertible, Sequence where Element == UInt8 {
     var byteCount: Int { get }
@@ -242,13 +250,13 @@ public struct HMAC<H: HashFunction> {
         var k = key.bytes
         if k.count > H.blockByteCount { k = Array(H.hash(data: k)) }
         k += [UInt8](repeating: 0, count: H.blockByteCount - k.count)
-        inner.update(data: k.map { $0 ^ 0x36 })
-        outer.update(data: k.map { $0 ^ 0x5c })
+        _updateContiguousBytes(&inner, k.map { $0 ^ 0x36 })
+        _updateContiguousBytes(&outer, k.map { $0 ^ 0x5c })
     }
     public mutating func update<D: ContiguousBytes>(data: D) { inner.update(data: data) }
     public func finalize() -> HashedAuthenticationCode<H> {
         var o = outer
-        o.update(data: Array(inner.finalize()))
+        _updateContiguousBytes(&o, Array(inner.finalize()))
         return HashedAuthenticationCode(bytes: Array(o.finalize()))
     }
     public static func authenticationCode<D: ContiguousBytes>(for data: D, using key: SymmetricKey) -> HashedAuthenticationCode<H> {
