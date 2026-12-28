@@ -614,6 +614,9 @@ static NSDictionary *argument_domain(void) {
 /* a change in this process is posted (NSUserDefaultsDidChangeNotification, object: these defaults), as on iOS */
 - (void)_isim_didChange { [NSNotificationCenter.defaultCenter postNotificationName:@"NSUserDefaultsDidChangeNotification" object:self]; }
 - (void)setObject:(id)v forKey:(NSString *)k { @synchronized (self) { if (v) _d[k] = v; else [_d removeObjectForKey:k]; [self _save]; } [self _isim_didChange]; }
+/* KVC form used by some SDKs (e.g. PostHog): NSUserDefaults maps it to the keyed store. */
+- (void)setValue:(id)v forKey:(NSString *)k { [self setObject:v forKey:k]; }
+- (id)valueForKey:(NSString *)k { return [self objectForKey:k]; }
 - (void)removeObjectForKey:(NSString *)k { @synchronized (self) { [_d removeObjectForKey:k]; [self _save]; } [self _isim_didChange]; }
 - (NSDictionary *)dictionaryRepresentation { @synchronized (self) { return [_d copy]; } }
 - (NSInteger)integerForKey:(NSString *)k { return [[self objectForKey:k] integerValue]; }

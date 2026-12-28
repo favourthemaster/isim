@@ -297,6 +297,12 @@ extension NSSortDescriptor {
 }
 
 // MARK: - Sequence conformances for Foundation collection classes
+extension NSArray: Sequence {
+    public func makeIterator() -> NSFastEnumerationIterator { NSFastEnumerationIterator(self) }
+}
+extension NSSet: Sequence {
+    public func makeIterator() -> NSFastEnumerationIterator { NSFastEnumerationIterator(self) }
+}
 extension NSOrderedSet: Sequence {
     public func makeIterator() -> IndexingIterator<[Any]> { array.makeIterator() }
 }

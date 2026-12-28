@@ -10,11 +10,12 @@
 public protocol _ErrorCodeProtocol: Equatable {
     associatedtype _ErrorType: _BridgedStoredNSError
 }
-extension _ErrorCodeProtocol where Self == _ErrorType.Code {
+extension _ErrorCodeProtocol {
     /// Allow one to match an error code against an arbitrary error.
     public static func ~= (match: Self, error: Error) -> Bool {
         guard let specificError = error as? Self._ErrorType else { return false }
-        return match == specificError.code
+        if let a = match as? AnyHashable, let b = specificError.code as? AnyHashable { return a == b }
+        return String(reflecting: match) == String(reflecting: specificError.code)
     }
 }
 
@@ -56,6 +57,8 @@ public protocol _BridgedNSError: _ObjectiveCBridgeableError, RawRepresentable, H
     static var _nsErrorDomain: String { get }
 }
 extension _BridgedNSError {
+    @_spi(ISIMCompat) public var _domain: String { Self._nsErrorDomain }
+    @_spi(ISIMCompat) public var _code: Int { Int(rawValue) }
     public init?(_bridgedNSError error: __shared NSError) {
         guard error.domain == Self._nsErrorDomain, let v = RawValue(exactly: error.code) else { return nil }
         self.init(rawValue: v)

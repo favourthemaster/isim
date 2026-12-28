@@ -10,6 +10,8 @@ FOUNDATION_EXPORT NSString *const NSGlobalDomain;
 - (NSDictionary<NSString *, id> *)dictionaryRepresentation;
 - (nullable id)objectForKey:(NSString *)defaultName;
 - (void)setObject:(nullable id)value forKey:(NSString *)defaultName;
+- (void)setValue:(nullable id)value forKey:(NSString *)key;
+- (nullable id)valueForKey:(NSString *)key;
 - (void)removeObjectForKey:(NSString *)defaultName;
 - (NSInteger)integerForKey:(NSString *)defaultName;
 - (void)setInteger:(NSInteger)value forKey:(NSString *)defaultName;
