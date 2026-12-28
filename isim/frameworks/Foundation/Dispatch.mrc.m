@@ -939,7 +939,9 @@ dispatch_group_t dispatch_group_create(void) {
     pthread_mutex_init(&g->lock, NULL); pthread_cond_init(&g->cond, NULL);
     return g;
 }
-void dispatch_group_enter(dispatch_group_t g) { pthread_mutex_lock(&g->lock); g->count++; pthread_mutex_unlock(&g->lock); }
+/* like libdispatch, an entry owns a reference until its matching leave, so a group may be released
+ * by its creator while async work / completion handlers are still pending */
+void dispatch_group_enter(dispatch_group_t g) { dispatch_retain(g); pthread_mutex_lock(&g->lock); g->count++; pthread_mutex_unlock(&g->lock); }
 void dispatch_group_leave(dispatch_group_t g) {
     pthread_mutex_lock(&g->lock);
     job *notify = NULL; dispatch_queue_t *nq = NULL; int nn = 0;
@@ -953,6 +955,7 @@ void dispatch_group_leave(dispatch_group_t g) {
     job *j = notify;
     for (int i = 0; i < nn && j; i++) { job *next = j->next; dispatch_async_f(nq[i], j->ctx, j->f); free(j); j = next; }
     free(nq);
+    dispatch_release(g);
 }
 long dispatch_group_wait(dispatch_group_t g, dispatch_time_t timeout) {
     pthread_mutex_lock(&g->lock);

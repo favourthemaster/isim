@@ -240,6 +240,9 @@ static BOOL NSEqualRanges_isim(NSRange a, NSRange b) { return a.location == b.lo
 - (void)setArray:(NSArray *)a { [self removeAllObjects]; [self addObjectsFromArray:a]; }
 - (void)sortUsingDescriptors:(NSArray<NSSortDescriptor *> *)descriptors { [self setArray:[self sortedArrayUsingDescriptors:descriptors]]; }
 - (void)sortWithOptions:(NSSortOptions)opts usingComparator:(NSComparator NS_NOESCAPE)cmptr { [self sortUsingComparator:cmptr]; }
+- (void)sortUsingFunction:(NSInteger (NS_NOESCAPE *)(id, id, void *))comparator context:(void *)context {
+    [self sortUsingComparator:^NSComparisonResult(id a, id b) { return (NSComparisonResult)comparator(a, b, context); }];
+}
 - (void)removeObject:(id)o inRange:(NSRange)r { for (NSUInteger i = NSMaxRange(r); i-- > r.location;) if ([self[i] isEqual:o]) [self removeObjectAtIndex:i]; }
 @end
 

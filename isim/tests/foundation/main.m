@@ -1333,6 +1333,7 @@ static void calendar864_checks(void) {
 }
 
 /* NSLocale's identifiers and quotation marks, NSString's encodings, lines and paths (issue #864, part 3b) */
+static NSInteger reverse_string_cmp(id a, id b, void *context) { (void)context; return [(NSString *)b compare:(NSString *)a]; }
 static void locale_string864_checks(void) {
     NSLocale *de = [NSLocale localeWithLocaleIdentifier:@"de_DE"], *us = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     CHECK_STR(de.quotationBeginDelimiter, @"„"); CHECK_STR(de.quotationEndDelimiter, @"“");
@@ -1366,6 +1367,11 @@ static void locale_string864_checks(void) {
     NSString *conv = nil;
     CHECK([NSString stringEncodingForData:latin encodingOptions:nil convertedString:&conv usedLossyConversion:NULL] == NSWindowsCP1252StringEncoding && [conv isEqualToString:@"café"]);
     CHECK(NSEqualRanges([@"a👍🏽b" rangeOfComposedCharacterSequencesForRange:NSMakeRange(2, 1)], NSMakeRange(1, 4)));
+    NSMutableArray *sorted = [NSMutableArray arrayWithObjects:@"a", @"c", @"b", nil]; [sorted sortUsingFunction:reverse_string_cmp context:NULL];
+    CHECK_STR([sorted componentsJoinedByString:@""], @"cba");
+    CHECK(NSEqualRanges([@"a" rangeOfComposedCharacterSequencesForRange:NSMakeRange(1, 0)], NSMakeRange(1, 0)));
+    CHECK(NSEqualRanges([@"" rangeOfComposedCharacterSequencesForRange:NSMakeRange(0, 0)], NSMakeRange(0, 0)));
+    CHECK(NSEqualRanges([@"😠" rangeOfComposedCharacterSequencesForRange:NSMakeRange(1, 0)], NSMakeRange(0, 2)));
     CHECK([@"xyz" rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"z"] options:0 range:NSMakeRange(0, 2)].location == NSNotFound);
 }
 

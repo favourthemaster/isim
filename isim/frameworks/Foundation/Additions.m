@@ -365,9 +365,20 @@ static NSStringEncoding str_detect(NSData *d, NSString **out) {
     return NSMakeRange(NSNotFound, 0);
 }
 - (NSRange)rangeOfComposedCharacterSequencesForRange:(NSRange)r {
-    if (r.length == 0) return [self rangeOfComposedCharacterSequenceAtIndex:r.location];
-    NSRange a = [self rangeOfComposedCharacterSequenceAtIndex:r.location], b = [self rangeOfComposedCharacterSequenceAtIndex:NSMaxRange(r) - 1];
-    return NSUnionRange(a, b);
+    /* Foundation allows an empty range at the end of the string (the caret position after the last
+     * character): the result is an empty range there instead of raising NSRangeException. Flutter's
+     * fml::RangeForCharactersInRange calls this with {length, 0} when inserting text. */
+    NSUInteger len = [self length];
+    NSUInteger start;
+    if (r.location == len) start = len;
+    else start = [self rangeOfComposedCharacterSequenceAtIndex:r.location].location;
+    NSUInteger endOfRange = NSMaxRange(r), end;
+    if (endOfRange == len) end = len;
+    else {
+        if (r.length > 0) endOfRange--;
+        end = NSMaxRange([self rangeOfComposedCharacterSequenceAtIndex:endOfRange]);
+    }
+    return NSMakeRange(start, end - start);
 }
 - (void)getCharacters:(unichar *)buffer { [self getCharacters:buffer range:NSMakeRange(0, self.length)]; }
 - (BOOL)getBytes:(void *)buffer maxLength:(NSUInteger)max usedLength:(NSUInteger *)used encoding:(NSStringEncoding)enc options:(NSStringEncodingConversionOptions)opts range:(NSRange)r remainingRange:(NSRangePointer)left {

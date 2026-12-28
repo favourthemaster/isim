@@ -50,6 +50,7 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 - (void)replaceObjectsInRange:(NSRange)range withObjectsFromArray:(NSArray<ObjectType> *)otherArray;
 - (void)setArray:(NSArray<ObjectType> *)otherArray;
 - (void)sortUsingDescriptors:(NSArray<NSSortDescriptor *> *)sortDescriptors;
+- (void)sortUsingFunction:(NSInteger (NS_NOESCAPE *)(ObjectType, ObjectType, void * _Nullable))comparator context:(nullable void *)context;
 - (void)sortWithOptions:(NSSortOptions)opts usingComparator:(NSComparator NS_NOESCAPE)cmptr;
 - (void)removeObject:(ObjectType)anObject inRange:(NSRange)range;
 @end
