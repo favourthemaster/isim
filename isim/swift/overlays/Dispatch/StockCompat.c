@@ -23,3 +23,17 @@ __asm__(
     "  popq %rbp\n"
     "  retq\n"
 );
+
+/* Frozen DispatchTimeoutResult (matching Apple's @frozen enum ABI) no longer emits the old
+ * library-evolution case tag globals; keep the v0.36 exported symbols for ABI compatibility. */
+__asm__(
+    ".section __TEXT,__const\n"
+    ".globl _$s8Dispatch0A13TimeoutResultO7successyA2CmFWC\n"
+    ".p2align 2\n"
+    "_$s8Dispatch0A13TimeoutResultO7successyA2CmFWC:\n"
+    "  .long 0\n"
+    ".globl _$s8Dispatch0A13TimeoutResultO8timedOutyA2CmFWC\n"
+    ".p2align 2\n"
+    "_$s8Dispatch0A13TimeoutResultO8timedOutyA2CmFWC:\n"
+    "  .long 1\n"
+);
