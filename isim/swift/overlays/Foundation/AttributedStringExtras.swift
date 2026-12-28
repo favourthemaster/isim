@@ -868,17 +868,17 @@ extension PresentationIntent {
 extension NotificationCenter {
   /// The notifications posted with this name (and object), as they arrive.
   public struct Notifications: AsyncSequence, @unchecked Sendable {
-    public typealias Element = Notification
-    let stream: AsyncStream<Notification>
+    public typealias Element = NSNotification
+    let stream: AsyncStream<NSNotification>
     public struct Iterator: AsyncIteratorProtocol {
-      var base: AsyncStream<Notification>.Iterator
-      public mutating func next() async -> Notification? { await base.next() }
+      var base: AsyncStream<NSNotification>.Iterator
+      public mutating func next() async -> NSNotification? { await base.next() }
     }
     public func makeAsyncIterator() -> Iterator { Iterator(base: stream.makeAsyncIterator()) }
   }
   public func notifications(named name: Notification.Name, object: (any AnyObject & Sendable)? = nil) -> Notifications {
-    let (stream, cont) = AsyncStream<Notification>.makeStream(bufferingPolicy: .unbounded)
-    nonisolated(unsafe) let token = addObserver(forName: name, object: object, queue: nil) { n in cont.yield(n) }
+    let (stream, cont) = AsyncStream<NSNotification>.makeStream(bufferingPolicy: .unbounded)
+    nonisolated(unsafe) let token = addObserver(forName: name, object: object, queue: nil) { n in cont.yield(n._bridgeToObjectiveC()) }
     let center = self
     cont.onTermination = { _ in center.removeObserver(token) }
     return Notifications(stream: stream)

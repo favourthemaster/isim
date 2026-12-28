@@ -143,6 +143,13 @@ extension NotificationCenter {
             subscriber.receive(subscription: sub)
             token.value = center.addObserver(forName: name, object: object, queue: nil) { n in sub.send(n) }
         }
+        // v0.36 ABI: Notification was NSNotification then.
+        public func receive<S: Subscriber>(subscriber: S) where S.Input == NSNotification, S.Failure == Never {
+            let token = _FoundationRef<NSObjectProtocol?>(nil), c = center
+            let sub = _FoundationForwardingSubscription(subscriber, onCancel: { if let o = token.value { c.removeObserver(o) } })
+            subscriber.receive(subscription: sub)
+            token.value = center.addObserver(forName: name, object: object, queue: nil) { n in sub.send(n._bridgeToObjectiveC()) }
+        }
     }
 }
 
