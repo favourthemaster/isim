@@ -51,7 +51,7 @@ public protocol HashFunction {
 extension HashFunction {
     public static var byteCount: Int { Digest.byteCount }
     public mutating func update<D: ContiguousBytes>(data: D) { data.withUnsafeBytes { update(bufferPointer: $0) } }
-    public mutating func update<D: DataProtocol>(data: D) {
+    @_disfavoredOverload public mutating func update<D: DataProtocol>(data: D) {
         data.regions.forEach { region in region.withUnsafeBytes { update(bufferPointer: $0) } }
     }
     public static func hash<D: ContiguousBytes>(data: D) -> Digest { var h = Self(); h.update(data: data); return h.finalize() }

@@ -204,7 +204,7 @@ public enum Curve25519 {
                 return bytes.withUnsafeBufferPointer { p in msg.withUnsafeBytes { m in sig.withUnsafeBufferPointer {
                     isim_crypto_ed25519_verify(p.baseAddress!, m.baseAddress, m.count, $0.baseAddress!) } } } == 1
             }
-            public func isValidSignature<S: DataProtocol, D: DataProtocol>(_ signature: S, for data: D) -> Bool {
+            @_disfavoredOverload public func isValidSignature<S: DataProtocol, D: DataProtocol>(_ signature: S, for data: D) -> Bool {
                 let sig = _dataBytes(signature), msg = _dataBytes(data)
                 guard sig.count == 64 else { return false }
                 _requireCrypto()
