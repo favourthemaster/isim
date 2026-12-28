@@ -5,6 +5,8 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import <CoreFoundation/CFBase.h>
+#import <CoreFoundation/CFNumber.h>
+#include "isim_foundation.h"
 
 enum { ISIM_CF_OTHER = 1, ISIM_CF_STRING = 7, ISIM_CF_ARRAY = 19, ISIM_CF_DICTIONARY = 18, ISIM_CF_NUMBER = 22 };
 
@@ -14,7 +16,13 @@ CFTypeID CFGetTypeID(CFTypeRef cf) {
     if ([o isKindOfClass:[NSString class]]) return ISIM_CF_STRING;
     if ([o isKindOfClass:[NSArray class]]) return ISIM_CF_ARRAY;
     if ([o isKindOfClass:[NSDictionary class]]) return ISIM_CF_DICTIONARY;
-    if ([o isKindOfClass:[NSNumber class]]) return ISIM_CF_NUMBER;
+    if ([o isKindOfClass:[NSNumber class]]) {
+        /* kCFBooleanTrue / kCFBooleanFalse are also NSNumber, but CoreFoundation gives them their own type ID:
+         * Flutter's StandardMessageCodec checks CFGetTypeID(value) == CFBooleanGetTypeID() to encode a bool. */
+        isim_numv nv = { 0 };
+        [(NSNumber *)o _isim_getNumber:&nv];
+        return nv.t == ISIM_NUM_BOOL ? CFBooleanGetTypeID() : ISIM_CF_NUMBER;
+    }
     if ([o isKindOfClass:[NSData class]]) return CFDataGetTypeID();       /* CFData.mrc.m */
     if ([o isKindOfClass:[NSSet class]]) return 17;                     /* CFCore.mrc.m: CFSetGetTypeID ... */
     if ([o isKindOfClass:[NSDate class]]) return 42;
