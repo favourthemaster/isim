@@ -1852,7 +1852,7 @@ public struct Data : Equatable, Hashable, RandomAccessCollection, MutableCollect
     public typealias ReadingOptions = NSData.ReadingOptions
     public typealias WritingOptions = NSData.WritingOptions
 #else
-    public struct ReadingOptions : OptionSet, Sendable {
+    @frozen public struct ReadingOptions : OptionSet, Sendable {
         public let rawValue: UInt
         public init(rawValue: UInt) { self.rawValue = rawValue }
         
@@ -1862,7 +1862,7 @@ public struct Data : Equatable, Hashable, RandomAccessCollection, MutableCollect
     }
     
     // This is imported from the ObjC 'option set', which is actually a combination of an option and an enumeration (file protection).
-    public struct WritingOptions : OptionSet, Sendable {
+    @frozen public struct WritingOptions : OptionSet, Sendable {
         public let rawValue: UInt
         public init(rawValue: UInt) { self.rawValue = rawValue }
 
@@ -2436,7 +2436,7 @@ extension Data {
     }
 
     @available(macOS 10.10, iOS 8.0, watchOS 2.0, tvOS 9.0, *)
-    public struct Base64EncodingOptions : OptionSet, Sendable {
+    @frozen public struct Base64EncodingOptions : OptionSet, Sendable {
         public let rawValue: UInt
 
         public init(rawValue: UInt) {
@@ -2453,7 +2453,7 @@ extension Data {
     }
 
     @available(macOS 10.10, iOS 8.0, watchOS 2.0, tvOS 9.0, *)
-    public struct Base64DecodingOptions : OptionSet, Sendable {
+    @frozen public struct Base64DecodingOptions : OptionSet, Sendable {
         public let rawValue: UInt
 
         public init(rawValue: UInt) {
