@@ -59,25 +59,7 @@ jobs:
         with:
           path: ~/swift-toolchain
           key: swift-6.2.4-ubuntu24.04
-      - name: TEMP tar swift toolchain
-        if: contains(github.event.head_commit.message, 'upload-toolchain')
-        run: tar -C "$HOME" -czf swift-toolchain.tar.gz swift-toolchain && ls -lh swift-toolchain.tar.gz
-      - name: TEMP upload swift toolchain
-        if: contains(github.event.head_commit.message, 'upload-toolchain')
-        uses: actions/upload-artifact@v4
-        with:
-          name: swift-toolchain
-          path: swift-toolchain.tar.gz
-          retention-days: 2
-      - name: Quick overlay compile check
-        if: contains(github.event.head_commit.message, '[quickcheck]')
-        run: |
-          docker run --rm -v "$PWD:$PWD" -w "$PWD" \
-            -v "$HOME/swift-toolchain:$HOME/swift-toolchain:ro" \
-            -e ISIM_SWIFT_TOOLCHAIN="$HOME/swift-toolchain" -e CI=1 isim-ci \
-            python3 isim/build.py ci build out/swift/obj/overlays/NetworkExtension.o
       - name: Build and package patched isim
-        if: ${{ !contains(github.event.head_commit.message, '[quickcheck]') }}
         run: |
           docker run --rm -v "$PWD:$PWD" -w "$PWD" -v /var/run/docker.sock:/var/run/docker.sock \
             -v "$HOME/swift-toolchain:$HOME/swift-toolchain:ro" \
@@ -104,7 +86,7 @@ jobs:
             !isim/out/test-*
           key: build-isim-flutter-compat-${{ github.sha }}
       - name: Upload patched isim release
-        if: ${{ success() && !contains(github.event.head_commit.message, '[quickcheck]') }}
+        if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
           name: isim-flutter-release
