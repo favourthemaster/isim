@@ -411,6 +411,23 @@ static void do_chained(struct image *im) {
 
 /* ---------------- loading ---------------- */
 static int is_mapped_seg(const struct segment_command_64 *s) { return s->vmsize && (s->initprot || s->maxprot); }
+/* Guest images are anonymous copies of their Mach-O segments, not file-backed mappings: dropping their pages with
+ * madvise(MADV_FREE / MADV_DONTNEED) would turn them into zeros for good. Emulate file-backed images (Flutter.framework
+ * madvise()s its embedded Dart isolate snapshot after loading): kernels refault such pages from the file unchanged. */
+int isim_in_image(const void *addr, size_t len) {
+    uintptr_t lo = (uintptr_t)addr, hi = lo + len;
+    if (hi < lo) return 0;
+    for (int i = 0; i < nimages; i++) {
+        struct image *im = images[i];
+        for (int j = 0; j < im->nsegs; j++) {
+            struct segment_command_64 *sg = im->segs[j];
+            if (!is_mapped_seg(sg)) continue;
+            uintptr_t s = (uintptr_t)(sg->vmaddr + im->slide), e = s + sg->vmsize;
+            if (lo < e && hi > s) return 1;
+        }
+    }
+    return 0;
+}
 static int prot_of(uint32_t v) { return (v & 1 ? PROT_READ : 0) | (v & 2 ? PROT_WRITE : 0) | (v & 4 ? PROT_EXEC : 0); }
 
 static char *expand_path(struct image *loader, const char *name) {

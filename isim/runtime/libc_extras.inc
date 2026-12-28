@@ -25,11 +25,16 @@ ISIM_GUEST_ABI static int d_msync(void *a, size_t n, int flags) {
     return NETRET(msync(a, n, h));
 }
 /* MADV_FREE is 5 on Darwin (8 on Linux); the reuse hints are Darwin's own and do nothing here */
+extern int isim_in_image(const void *addr, size_t len);
 ISIM_GUEST_ABI static int d_madvise(void *a, size_t n, int advice) {
+    if ((advice == 4 || advice == 5) && isim_in_image(a, n)) return 0;   /* file-backed image contents survive */
     if (advice >= 6) return 0;
     return NETRET(madvise(a, n, advice == 5 ? MADV_FREE : advice));
 }
-ISIM_GUEST_ABI static int d_posix_madvise(void *a, size_t n, int advice) { return advice >= 0 && advice <= 4 ? posix_madvise(a, n, advice) : EINVAL; }
+ISIM_GUEST_ABI static int d_posix_madvise(void *a, size_t n, int advice) {
+    if (advice == 4 && isim_in_image(a, n)) return 0;
+    return advice >= 0 && advice <= 4 ? posix_madvise(a, n, advice) : EINVAL;
+}
 ISIM_GUEST_ABI static int d_minherit(void *a, size_t n, int inherit) { (void)a; (void)n; (void)inherit; return 0; }   /* no fork on iOS */
 ISIM_GUEST_ABI static int d_mlockall(int flags) { return NETRET(mlockall((flags & 1 ? MCL_CURRENT : 0) | (flags & 2 ? MCL_FUTURE : 0))); }
 ISIM_GUEST_ABI static int d_mincore(const void *a, size_t n, char *vec) { return NETRET(mincore((void *)a, n, (unsigned char *)vec)); }
