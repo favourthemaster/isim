@@ -6,7 +6,7 @@
 
 /* stretch: Pango's (0 ultra-condensed, 4 normal, 8 ultra-expanded) */
 @interface __NSCTFont : NSObject
-@property (copy) NSString *name, *family;
+@property (copy) NSString *name, *family, *file;
 @property CGFloat size, weight;
 @property BOOL bold, italic, mono;
 @property int stretch;

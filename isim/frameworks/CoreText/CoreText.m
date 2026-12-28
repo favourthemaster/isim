@@ -62,7 +62,9 @@ const CFStringRef kCTFontManagerErrorFontURLsKey = CFSTR("CTFontManagerErrorFont
 - (void *)host {
     if (!_loaded) {
         _loaded = YES;
-        _host = isim_ct_font_load(isim_ct_family(self).UTF8String, isim_ct_pango_weight(_bold && _weight < 0.3 ? 0.4 : _weight), _italic, _stretch, _size);
+        int w = isim_ct_pango_weight(_bold && _weight < 0.3 ? 0.4 : _weight);
+        if (_file.length) _host = isim_ct_font_load_file(_file.UTF8String, w, _italic, _stretch, _size);
+        if (!_host) _host = isim_ct_font_load(isim_ct_family(self).UTF8String, w, _italic, _stretch, _size);
         isim_ct_font_info(_host, &_info);
     }
     return _host;
@@ -175,7 +177,7 @@ CTFontRef CTFontCreateWithName(CFStringRef cfname, CGFloat size, const CGAffineT
 static __NSCTFont *copy_font(__NSCTFont *o, CGFloat size) {
     __NSCTFont *f = [__NSCTFont new];
     f.name = o.name; f.family = o.family; f.weight = o.weight; f.size = size > 0 ? size : o.size;
-    f.italic = o.italic; f.bold = o.bold; f.mono = o.mono; f.features = o.features; f.stretch = o.stretch;
+    f.italic = o.italic; f.bold = o.bold; f.mono = o.mono; f.features = o.features; f.stretch = o.stretch; f.file = o.file;
     return f;
 }
 static void apply_traits(__NSCTFont *f, uint32_t value, uint32_t mask) {
@@ -279,6 +281,9 @@ static void apply_attributes(__NSCTFont *f, NSDictionary *a) {
     }
     NSArray *features = a[K(kCTFontFeatureSettingsAttribute)];
     if ([features isKindOfClass:[NSArray class]]) for (NSDictionary *x in features) f.features = add_feature(f.features ?: @[], x);
+    id url = a[K(kCTFontURLAttribute)];
+    if ([url isKindOfClass:[NSURL class]]) f.file = ((NSURL *)url).path;
+    else if ([url isKindOfClass:[NSString class]]) f.file = url;
 }
 CTFontRef CTFontCreateWithFontDescriptor(CTFontDescriptorRef d, CGFloat size, const CGAffineTransform *matrix) {
     NSDictionary *a = ((__bridge __NSCTFontDescriptor *)d).attributes;

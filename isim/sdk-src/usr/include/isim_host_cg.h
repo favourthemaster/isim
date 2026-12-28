@@ -97,6 +97,7 @@ void isim_ct_line_metrics(void *l, int line, struct isim_ct_line *out);
 void isim_ct_run_ink(void *l, int line, int run, int start, int len, double *rect);
 /* fonts: a PangoFont for a family list (NULL: the system font), Pango weight (0: regular), italic, Pango stretch, size */
 void *_Nullable isim_ct_font_load(const char *_Nullable family, int weight, int italic, int stretch, double size);
+void *_Nullable isim_ct_font_load_file(const char *_Nullable path, int weight, int italic, int stretch, double size);
 void isim_ct_font_retain(void *_Nullable f);
 void isim_ct_font_free(void *_Nullable f);
 void isim_ct_font_info(void *_Nullable f, struct isim_ct_font_info *out);

@@ -13,11 +13,13 @@
 #include <math.h>
 #include <pango/pangocairo.h>
 #include <pango/pangofc-font.h>
+#include <pango/pangofc-fontmap.h>
 #include <hb.h>
 #include <hb-ot.h>
 #include <fontconfig/fontconfig.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -563,11 +565,40 @@ void isim_cg_draw_image_tiled(int hd, double sx, double sy, double sw, double sh
 
 /* ---------------- Core Text: Pango layouts ---------------- */
 #define CT_SYSTEM_FAMILY "Adwaita Sans,Inter,Noto Sans,sans-serif"      /* the system font, as UIKit text */
+/* Core Text fonts made from font data (CTFontManagerCreateFontDescriptorFromData) name a temporary
+ * font file. Load that exact file instead of letting fontconfig choose another installed font with the
+ * same family name; Flutter shapes with the data's own tables, so both must be the same face. */
+static pthread_mutex_t ct_file_lock = PTHREAD_MUTEX_INITIALIZER;
+static char **ct_files;
+static int ct_file_count, ct_file_cap;
+static void ct_file_substitute(FcPattern *pat, gpointer data) {
+    (void)data;
+    const FcChar8 *fam = NULL;
+    if (FcPatternGetString(pat, FC_FAMILY, 0, &fam) != FcResultMatch || strncmp((const char *)fam, "isim-file-", 10)) return;
+    int idx = atoi((const char *)fam + 10);
+    pthread_mutex_lock(&ct_file_lock);
+    const char *path = idx >= 0 && idx < ct_file_count ? ct_files[idx] : NULL;
+    pthread_mutex_unlock(&ct_file_lock);
+    if (path) {
+        FcPatternDel(pat, FC_FILE);
+        FcPatternAddString(pat, FC_FILE, (const FcChar8 *)path);
+    }
+}
+static void ct_install_file_substitute_once(void) {
+    PangoFontMap *fm = pango_cairo_font_map_get_default();
+    if (PANGO_IS_FC_FONT_MAP(fm))
+        pango_fc_font_map_set_default_substitute(PANGO_FC_FONT_MAP(fm), ct_file_substitute, NULL, NULL);
+}
+static void ct_install_file_substitute(void) {
+    static pthread_once_t once = PTHREAD_ONCE_INIT;
+    pthread_once(&once, ct_install_file_substitute_once);
+}
 /* one context per base direction: natural (from the text), left-to-right, right-to-left */
 static PangoContext *ct_context_dir(int dir) {
     static PangoContext *ctx[3];
     int k = dir < 0 ? 0 : dir == 0 ? 1 : 2;
     if (!ctx[k]) {
+        ct_install_file_substitute();
         ctx[k] = pango_font_map_create_context(pango_cairo_font_map_get_default());
         pango_cairo_context_set_resolution(ctx[k], 72);
         cairo_font_options_t *fo = cairo_font_options_create();
@@ -817,6 +848,11 @@ void isim_ct_line_draw(void *l, int line, double x, double y, const double *tm, 
 }
 
 /* ---------------- Core Text: fonts (Pango fonts and their HarfBuzz faces) ---------------- */
+static PangoFont *load_font_desc(PangoFontDescription *fd) {
+    PangoFont *f = pango_context_load_font(ct_context(), fd);
+    pango_font_description_free(fd);
+    return f;
+}
 void *isim_ct_font_load(const char *family, int weight, int italic, int stretch, double size) {
     PangoFontDescription *fd = pango_font_description_new();
     pango_font_description_set_family(fd, family && family[0] ? family : CT_SYSTEM_FAMILY);
@@ -824,9 +860,37 @@ void *isim_ct_font_load(const char *family, int weight, int italic, int stretch,
     pango_font_description_set_weight(fd, weight ? weight : PANGO_WEIGHT_NORMAL);
     pango_font_description_set_style(fd, italic ? PANGO_STYLE_ITALIC : PANGO_STYLE_NORMAL);
     pango_font_description_set_stretch(fd, stretch >= 0 && stretch <= 8 ? stretch : PANGO_STRETCH_NORMAL);
-    PangoFont *f = pango_context_load_font(ct_context(), fd);
-    pango_font_description_free(fd);
-    return f;
+    return load_font_desc(fd);
+}
+void *isim_ct_font_load_file(const char *path, int weight, int italic, int stretch, double size) {
+    if (!path || !path[0]) return isim_ct_font_load(NULL, weight, italic, stretch, size);
+    ct_install_file_substitute();
+    int idx = -1;
+    pthread_mutex_lock(&ct_file_lock);
+    for (int i = 0; i < ct_file_count; i++) if (!strcmp(ct_files[i], path)) { idx = i; break; }
+    if (idx < 0) {
+        if (ct_file_count == ct_file_cap) {
+            int cap = ct_file_cap ? ct_file_cap * 2 : 16;
+            char **grown = realloc(ct_files, (size_t)cap * sizeof *ct_files);
+            if (grown) { ct_files = grown; ct_file_cap = cap; }
+        }
+        if (ct_file_count < ct_file_cap) {
+            idx = ct_file_count;
+            ct_files[idx] = strdup(path);
+            ct_file_count++;
+        }
+    }
+    pthread_mutex_unlock(&ct_file_lock);
+    if (idx < 0) return isim_ct_font_load(NULL, weight, italic, stretch, size);
+    char token[32];
+    snprintf(token, sizeof token, "isim-file-%d", idx);
+    PangoFontDescription *fd = pango_font_description_new();
+    pango_font_description_set_family(fd, token);
+    pango_font_description_set_size(fd, (int)lround((size > 0 ? size : 12) * PANGO_SCALE));
+    pango_font_description_set_weight(fd, weight ? weight : PANGO_WEIGHT_NORMAL);
+    pango_font_description_set_style(fd, italic ? PANGO_STYLE_ITALIC : PANGO_STYLE_NORMAL);
+    pango_font_description_set_stretch(fd, stretch >= 0 && stretch <= 8 ? stretch : PANGO_STRETCH_NORMAL);
+    return load_font_desc(fd);
 }
 void isim_ct_font_retain(void *f) { if (f) g_object_ref(f); }
 void isim_ct_font_free(void *f) { if (f) g_object_unref(f); }
@@ -1079,6 +1143,20 @@ void isim_ct_font_draw(void *fp, const unsigned short *glyphs, const double *pos
     PangoContext *ctx = ct_context();
     pango_cairo_update_context(cr, ctx);
     PangoFontDescription *fd = pango_font_describe(fp);
+    /* a font from data has a token family; describe() reports its real family, so restore the token to
+     * keep loading the same file for this device transform instead of another installed face */
+    if (PANGO_IS_FC_FONT(fp)) {
+        FcChar8 *path = NULL;
+        if (FcPatternGetString(pango_fc_font_get_pattern(PANGO_FC_FONT(fp)), FC_FILE, 0, &path) == FcResultMatch && path) {
+            pthread_mutex_lock(&ct_file_lock);
+            for (int i = 0; i < ct_file_count; i++) if (!strcmp(ct_files[i], (const char *)path)) {
+                char token[32]; snprintf(token, sizeof token, "isim-file-%d", i);
+                pango_font_description_set_family(fd, token);
+                break;
+            }
+            pthread_mutex_unlock(&ct_file_lock);
+        }
+    }
     PangoFont *f = pango_context_load_font(ctx, fd);
     pango_font_description_free(fd);
     cairo_save(cr);

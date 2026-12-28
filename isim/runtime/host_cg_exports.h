@@ -43,6 +43,7 @@ void *isim_ct_layout_create_para(const char *markup, const struct isim_ct_para *
 void isim_ct_line_metrics(void *l, int line, struct isim_ct_line *out);
 void isim_ct_run_ink(void *l, int line, int run, int start, int len, double *rect);
 void *isim_ct_font_load(const char *family, int weight, int italic, int stretch, double size);
+void *isim_ct_font_load_file(const char *path, int weight, int italic, int stretch, double size);
 void isim_ct_font_retain(void *f);
 void isim_ct_font_free(void *f);
 void isim_ct_font_info(void *f, struct isim_ct_font_info *out);
@@ -80,7 +81,7 @@ ISIM_GUEST_ABI void isim_cg_pdf_metadata(void *t, int key, const char *value);
     X(isim_cg_group_begin), X(isim_cg_group_end), X(isim_cg_fill_pattern), X(isim_cg_draw_image_tiled), \
     X(isim_ct_layout_create), X(isim_ct_layout_free), X(isim_ct_layout_lines), X(isim_ct_line_info), X(isim_ct_line_runs), \
     X(isim_ct_run_glyphs), X(isim_ct_line_index_at), X(isim_ct_line_x_at), X(isim_ct_line_draw), \
-    X(isim_ct_layout_create_para), X(isim_ct_line_metrics), X(isim_ct_run_ink), X(isim_ct_font_load), X(isim_ct_font_retain), X(isim_ct_font_free), \
+    X(isim_ct_layout_create_para), X(isim_ct_line_metrics), X(isim_ct_run_ink), X(isim_ct_font_load), X(isim_ct_font_load_file), X(isim_ct_font_retain), X(isim_ct_font_free), \
     X(isim_ct_font_info), X(isim_ct_font_glyphs), X(isim_ct_font_glyph_metrics), X(isim_ct_font_glyph_path), X(isim_ct_font_features), X(isim_font_data_faces), X(isim_ct_font_table), X(isim_ct_font_table_tags), X(isim_ct_font_glyph_from_name), X(isim_ct_font_glyph_name), X(isim_ct_font_axes), \
     X(isim_ct_font_draw), X(isim_ct_font_faces), X(isim_cg_font_data_info), \
     X(isim_imgsrc_info), X(isim_imgsrc_frame), X(isim_image_encode_gif), \
