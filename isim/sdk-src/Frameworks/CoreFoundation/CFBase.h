@@ -76,7 +76,7 @@ CF_EXPORT CFTypeRef CFAutorelease(CFTypeRef cf);
 CF_EXPORT CFIndex CFGetRetainCount(CFTypeRef cf);
 CF_EXPORT Boolean CFEqual(CFTypeRef a, CFTypeRef b);
 CF_EXPORT CFHashCode CFHash(CFTypeRef cf);
-CF_EXPORT const CFNullRef kCFNull;
+CF_EXPORT CFNullRef kCFNull;
 CF_EXPORT CFAllocatorRef CFAllocatorCreate(CFAllocatorRef allocator, CFAllocatorContext *context) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef CFCopyDescription(CFTypeRef cf) CF_RETURNS_RETAINED;
 CF_EXPORT CFStringRef CFCopyTypeIDDescription(CFTypeID type_id) CF_RETURNS_RETAINED;

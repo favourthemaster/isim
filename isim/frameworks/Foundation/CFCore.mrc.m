@@ -18,8 +18,8 @@ __attribute__((constructor)) static void isim_cf_versions(void) {
 }
 
 /* ---------------- kCFNull and allocator ---------------- */
-const CFNullRef kCFNull __attribute__((section("__DATA,__data"))) = NULL;
-__attribute__((constructor)) static void isim_cfnull_init(void) { *(CFNullRef *)&kCFNull = (CFNullRef)[NSNull null]; }
+CFNullRef kCFNull __attribute__((section("__DATA,__data"))) = NULL;
+__attribute__((constructor)) static void isim_cfnull_init(void) { kCFNull = (CFNullRef)[NSNull null]; }
 CFAllocatorRef CFAllocatorCreate(CFAllocatorRef allocator, CFAllocatorContext *context) {
     (void)allocator; (void)context;          /* adapted: isim allocates in the default malloc zone */
     return kCFAllocatorDefault;
