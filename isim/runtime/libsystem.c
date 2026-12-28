@@ -542,6 +542,41 @@ ISIM_GUEST_ABI static int d_utimes(const char *p, const struct d_timeval *t) {
 #include "darwin_extras.inc"  /* sigaction, rwlocks, mmap, uname, sysctl, rune tables, unw_*, tlv_atexit */
 #include "libc_extras.inc"    /* mman, resource, xattr, kqueue, wchar, regex, syslog, pwd, termios, OSAtomic, getopt ... */
 
+/* <mach-o/arch.h> host architecture (simulator is x86_64) */
+typedef struct { const char *name; int cputype; int cpusubtype; int byteorder; const char *description; } isim_nxarchinfo_t;
+static const isim_nxarchinfo_t isim_nxarch_x86_64 = { "x86_64", 0x01000007, 3, 0, "x86_64" };
+ISIM_GUEST_ABI static const void *d_NXGetLocalArchInfo(void) { return &isim_nxarch_x86_64; }
+ISIM_GUEST_ABI static const void *d_NXGetArchInfoFromCpuType(int cputype, int cpusubtype) { (void)cpusubtype; return (cputype == 0x01000007 || cputype == 0x7) ? &isim_nxarch_x86_64 : NULL; }
+ISIM_GUEST_ABI static const void *d_NXGetArchInfoFromName(const char *name) { return name && (!strcmp(name, "x86_64") || !strcmp(name, "x86_64h")) ? &isim_nxarch_x86_64 : NULL; }
+ISIM_GUEST_ABI static void d_NXFreeArchInfo(const void *info) { (void)info; }
+/* Mach exception/thread APIs used by crash reporters: report failure instead of aborting. */
+ISIM_GUEST_ABI static int d_mach_make_memory_entry_64(unsigned task, unsigned long long *size, unsigned long long offset, unsigned flags, unsigned *object, unsigned parent) {
+    (void)task; (void)offset; (void)flags; (void)parent; if (size) *size = 0; if (object) *object = 0; return 5;
+}
+ISIM_GUEST_ABI static int d_mach_port_move_member(unsigned task, unsigned member, unsigned after) { (void)task; (void)member; (void)after; return 5; }
+ISIM_GUEST_ABI static int d_mach_port_request_notification(unsigned task, unsigned name, unsigned msgid, unsigned msgh, unsigned send_once, unsigned notify, unsigned *previous) {
+    (void)task; (void)name; (void)msgid; (void)msgh; (void)send_once; (void)notify; if (previous) *previous = 0; return 5;
+}
+ISIM_GUEST_ABI static int d_task_get_exception_ports(unsigned task, unsigned mask, void *masks, void *handlers, void *behaviors, void *flavors, unsigned *count) {
+    (void)task; (void)mask; (void)masks; (void)handlers; (void)behaviors; (void)flavors; if (count) *count = 0; return 5;
+}
+ISIM_GUEST_ABI static int d_task_identity_token_get_task_port(unsigned token, unsigned flavor, unsigned *port) { (void)token; (void)flavor; if (port) *port = 0; return 5; }
+ISIM_GUEST_ABI static int d_task_set_exception_ports(unsigned task, unsigned mask, unsigned port, int behavior, int flavor) {
+    (void)task; (void)mask; (void)port; (void)behavior; (void)flavor; return 5;
+}
+ISIM_GUEST_ABI static int d_task_swap_exception_ports(unsigned task, unsigned mask, unsigned port, int behavior, int flavor, void *masks, void *handlers, void *behaviors, void *flavors, unsigned *count) {
+    (void)task; (void)mask; (void)port; (void)behavior; (void)flavor; (void)masks; (void)handlers; (void)behaviors; (void)flavors; if (count) *count = 0; return 5;
+}
+ISIM_GUEST_ABI static int d_thread_get_exception_ports(unsigned thread, unsigned mask, void *masks, void *handlers, void *behaviors, void *flavors, unsigned *count) {
+    (void)thread; (void)mask; (void)masks; (void)handlers; (void)behaviors; (void)flavors; if (count) *count = 0; return 5;
+}
+ISIM_GUEST_ABI static int d_thread_swap_exception_ports(unsigned thread, unsigned mask, unsigned port, int behavior, int flavor, void *masks, void *handlers, void *behaviors, void *flavors, unsigned *count) {
+    (void)thread; (void)mask; (void)port; (void)behavior; (void)flavor; (void)masks; (void)handlers; (void)behaviors; (void)flavors; if (count) *count = 0; return 5;
+}
+ISIM_GUEST_ABI static int d_thread_get_state(unsigned thread, int flavor, void *state, unsigned *count) { (void)thread; (void)flavor; (void)state; if (count) *count = 0; return 5; }
+ISIM_GUEST_ABI static int d_thread_suspend(unsigned thread) { (void)thread; return 0; }
+ISIM_GUEST_ABI static int d_thread_resume(unsigned thread) { (void)thread; return 0; }
+
 void libsystem_init(int argc, char **argv) {
     d_stdinp = stdin; d_stdoutp = stdout; d_stderrp = stderr;
     guest_argc = argc; guest_argv = argv;
@@ -562,6 +597,10 @@ static const struct shim libsystem_table[] = {
     P(strlen), P(strnlen), P(strcmp), P(strncmp), P(strcasecmp), P(strncasecmp), P(strcpy), P(strncpy), P(strcat), P(strncat),
     P(strchr), P(strrchr), P(strstr), P(strdup), P(strndup), P(strtol), P(strtoll), P(strtoul), P(strtoull), P(strtod), P(strtof),
     P(atoi), P(atol), P(atof), P(abs), P(labs), P(llabs), P(qsort), P(bsearch), A("_bzero", d_bzero),
+    A("_NXGetLocalArchInfo", d_NXGetLocalArchInfo), A("_NXGetArchInfoFromCpuType", d_NXGetArchInfoFromCpuType), A("_NXGetArchInfoFromName", d_NXGetArchInfoFromName), A("_NXFreeArchInfo", d_NXFreeArchInfo),
+    A("_mach_make_memory_entry_64", d_mach_make_memory_entry_64), A("_mach_port_move_member", d_mach_port_move_member), A("_mach_port_request_notification", d_mach_port_request_notification),
+    A("_task_get_exception_ports", d_task_get_exception_ports), A("_task_identity_token_get_task_port", d_task_identity_token_get_task_port), A("_task_set_exception_ports", d_task_set_exception_ports), A("_task_swap_exception_ports", d_task_swap_exception_ports),
+    A("_thread_get_exception_ports", d_thread_get_exception_ports), A("_thread_swap_exception_ports", d_thread_swap_exception_ports), A("_thread_get_state", d_thread_get_state), A("_thread_suspend", d_thread_suspend), A("_thread_resume", d_thread_resume),
     P(tolower), P(toupper), P(isalpha), P(isdigit), P(isalnum), P(isspace), P(isupper), P(islower), P(isxdigit), P(ispunct), P(isprint),
     /* stdio (FILE* is opaque to guests) */
     P(asprintf), P(vasprintf), P(flockfile), P(funlockfile), P(getc_unlocked), P(getline), P(getdelim),
