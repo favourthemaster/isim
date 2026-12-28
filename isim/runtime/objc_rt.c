@@ -80,6 +80,7 @@ static pthread_mutex_t rr_lock = PTHREAD_MUTEX_INITIALIZER;   /* refcounts, weak
 static pthread_mutex_t init_lock;                              /* recursive, +initialize */
 
 static struct class_ro_t *ro_of(Class c) { return (struct class_ro_t *)(c->data & FAST_DATA_MASK); }
+static void cxx_construct_chain(id o, Class c);
 static const char *class_name_of(Class c);
 static const char *cls_name(Class c) { const char *n = c ? class_name_of(c) : "nil"; return n ? n : "<unnamed>"; }
 static int is_meta(Class c) { return ro_of(c)->flags & RO_META; }
