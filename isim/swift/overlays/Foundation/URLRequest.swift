@@ -165,7 +165,7 @@ public func ~= (code: URLError.Code, error: Error) -> Bool { (error as? URLError
 
 // MARK: - URLRequest
 public struct URLRequest: Hashable, @unchecked Sendable, CustomStringConvertible, CustomDebugStringConvertible {
-    public enum CachePolicy: UInt, Sendable {
+    @frozen public enum CachePolicy: UInt, Sendable {
         case useProtocolCachePolicy = 0
         case reloadIgnoringLocalCacheData = 1
         case returnCacheDataElseLoad = 2
@@ -174,10 +174,10 @@ public struct URLRequest: Hashable, @unchecked Sendable, CustomStringConvertible
         case reloadRevalidatingCacheData = 5
         public static var reloadIgnoringCacheData: CachePolicy { .reloadIgnoringLocalCacheData }
     }
-    public enum NetworkServiceType: UInt, Sendable {
+    @frozen public enum NetworkServiceType: UInt, Sendable {
         case `default` = 0, voip = 1, video = 2, background = 3, voice = 4, responsiveData = 6, avStreaming = 8, responsiveAV = 9, callSignaling = 11
     }
-    public enum Attribution: UInt, Sendable { case developer = 0, user = 1 }
+    @frozen public enum Attribution: UInt, Sendable { case developer = 0, user = 1 }
 
     public var url: URL?
     public var cachePolicy: CachePolicy
