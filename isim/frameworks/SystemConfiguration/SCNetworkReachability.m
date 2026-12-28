@@ -86,4 +86,11 @@ Boolean SCNetworkReachabilitySetDispatchQueue(SCNetworkReachabilityRef t, dispat
     reschedule(r);
     return true;
 }
+Boolean SCNetworkReachabilityScheduleWithRunLoop(SCNetworkReachabilityRef t, CFRunLoopRef runLoop, CFStringRef runLoopMode) {
+    (void)runLoop; (void)runLoopMode;
+    return t != NULL;          /* adapted: callbacks use dispatch queues; a run-loop source is accepted as a no-op */
+}
+void SCNetworkReachabilityUnscheduleFromRunLoop(SCNetworkReachabilityRef t, CFRunLoopRef runLoop, CFStringRef runLoopMode) {
+    (void)t; (void)runLoop; (void)runLoopMode;
+}
 CFTypeID SCNetworkReachabilityGetTypeID(void) { return 0x5C0; }

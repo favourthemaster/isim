@@ -58,7 +58,7 @@ public func - (t: DispatchTime, seconds: Double) -> DispatchTime { DispatchTime(
 public func + (t: DispatchWallTime, i: DispatchTimeInterval) -> DispatchWallTime { DispatchWallTime(rawValue: dispatch_time(t.rawValue, i.nanos)) }
 public func + (t: DispatchWallTime, seconds: Double) -> DispatchWallTime { DispatchWallTime(rawValue: dispatch_time(t.rawValue, Int64(seconds * 1e9))) }
 
-public enum DispatchTimeoutResult: Sendable { case success, timedOut }
+@frozen public enum DispatchTimeoutResult: Sendable { case success, timedOut }
 
 // MARK: - QoS
 

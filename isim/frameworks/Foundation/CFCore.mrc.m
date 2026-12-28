@@ -24,6 +24,7 @@ CFAllocatorRef CFAllocatorCreate(CFAllocatorRef allocator, CFAllocatorContext *c
     (void)allocator; (void)context;          /* adapted: isim allocates in the default malloc zone */
     return kCFAllocatorDefault;
 }
+CFAllocatorRef CFAllocatorGetDefault(void) { return kCFAllocatorDefault; }
 
 /* ---------------- descriptions ---------------- */
 CFStringRef CFCopyDescription(CFTypeRef cf) { return cf ? (CFStringRef)[[(id)cf description] copy] : NULL; }

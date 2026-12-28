@@ -499,3 +499,35 @@ CFPropertyListRef CFPropertyListCreateWithData(CFAllocatorRef alloc, CFDataRef d
     return v;
 }
 @end
+
+
+/* NSArray / NSDictionary property-list file writing (used by Firebase Crashlytics and older Foundation callers). */
+@implementation NSDictionary (IsimPlistWrite)
+- (BOOL)writeToFile:(NSString *)path atomically:(BOOL)atomically {
+    NSString *xml = isim_plist_write_xml(self);
+    return xml ? [xml writeToFile:path atomically:atomically encoding:NSUTF8StringEncoding error:NULL] : NO;
+}
+- (BOOL)writeToURL:(NSURL *)url atomically:(BOOL)atomically {
+    return url.isFileURL && [self writeToFile:url.path atomically:atomically];
+}
+- (BOOL)writeToURL:(NSURL *)url atomically:(BOOL)atomically error:(NSError **)error {
+    BOOL ok = [self writeToURL:url atomically:atomically];
+    if (!ok && error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:3851 userInfo:@{ NSDebugDescriptionErrorKey_isim: @"Property list invalid for writing" }];
+    return ok;
+}
+@end
+
+@implementation NSArray (IsimPlistWrite)
+- (BOOL)writeToFile:(NSString *)path atomically:(BOOL)atomically {
+    NSString *xml = isim_plist_write_xml(self);
+    return xml ? [xml writeToFile:path atomically:atomically encoding:NSUTF8StringEncoding error:NULL] : NO;
+}
+- (BOOL)writeToURL:(NSURL *)url atomically:(BOOL)atomically {
+    return url.isFileURL && [self writeToFile:url.path atomically:atomically];
+}
+- (BOOL)writeToURL:(NSURL *)url atomically:(BOOL)atomically error:(NSError **)error {
+    BOOL ok = [self writeToURL:url atomically:atomically];
+    if (!ok && error) *error = [NSError errorWithDomain:NSCocoaErrorDomain code:3851 userInfo:@{ NSDebugDescriptionErrorKey_isim: @"Property list invalid for writing" }];
+    return ok;
+}
+@end

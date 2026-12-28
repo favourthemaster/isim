@@ -25,6 +25,8 @@
 #include <signal.h>
 
 #include "runtime.h"
+#include "macho.h"
+#include <stdarg.h>
 
 /* ---------------- errno ---------------- */
 ISIM_GUEST_ABI static int *d_error(void) { return &errno; } /* values 1..34 match Darwin; higher values are NOT translated */
@@ -62,6 +64,11 @@ ISIM_GUEST_ABI static int d_open(const char *path, int dflags, int mode) { retur
 static int dirfd_from_darwin(int dirfd) { return dirfd == -2 ? AT_FDCWD : dirfd; }
 ISIM_GUEST_ABI static int d_openat(int dirfd, const char *path, int dflags, int mode) {
     return open_locks(openat(dirfd_from_darwin(dirfd), path, oflags_from_darwin(dflags), mode), dflags);
+}
+/* Darwin's data-protection open: isim files are not separately data-protected */
+ISIM_GUEST_ABI static int d_open_dprotected_np(const char *path, int dflags, int mode, int flags) {
+    (void)flags;
+    return d_open(path, dflags, mode);
 }
 /* the *at() calls' Darwin AT_ flags */
 static int atflags_from_darwin(int d) {
@@ -341,6 +348,41 @@ ISIM_GUEST_ABI static int d_condattr_init(struct d_condattr *a) { a->sig = 0x434
 ISIM_GUEST_ABI static int d_condattr_destroy(struct d_condattr *a) { a->sig = 0; return 0; }
 ISIM_GUEST_ABI static int d_pthread_getname_np(pthread_t t, char *buf, size_t len) { return d_errno(pthread_getname_np(t, buf, len)); }
 ISIM_GUEST_ABI static void *d_memcpy_chk(void *d, const void *s, size_t n, size_t dn) { if (n > dn) abort(); return memcpy(d, s, n); }
+ISIM_GUEST_ABI static void *d_memmove_chk(void *d, const void *s, size_t n, size_t dn) { if (n > dn) abort(); return memmove(d, s, n); }
+ISIM_GUEST_ABI static void *d_memset_chk(void *d, int c, size_t n, size_t dn) { if (n > dn) abort(); return memset(d, c, n); }
+ISIM_GUEST_ABI static char *d_strncpy_chk(char *d, const char *s, size_t n, size_t dn) { if (n > dn) abort(); return strncpy(d, s, n); }
+ISIM_GUEST_ABI static int d_snprintf_chk(char *s, size_t maxlen, int flag, size_t slen, const char *fmt, ...) {
+    (void)flag;
+    if (maxlen > slen) abort();
+    va_list ap; va_start(ap, fmt);
+    int r = vsnprintf(s, maxlen, fmt, ap);
+    va_end(ap);
+    return r;
+}
+/* Mach-O section lookup used by Crashlytics and other frameworks */
+ISIM_GUEST_ABI static const struct section_64 *d_getsectbynamefromheader_64(const struct mach_header_64 *mh, const char *segname, const char *sectname) {
+    if (!mh || !segname || !sectname) return NULL;
+    const uint8_t *p = (const uint8_t *)(mh + 1);
+    for (uint32_t i = 0; i < mh->ncmds; i++) {
+        const struct load_command *lc = (const void *)p;
+        if (lc->cmdsize < sizeof *lc || p + lc->cmdsize > (const uint8_t *)(mh + 1) + mh->sizeofcmds) break;
+        if (lc->cmd == LC_SEGMENT_64) {
+            const struct segment_command_64 *sg = (const void *)lc;
+            if ((const uint8_t *)(sg + 1) + (size_t)sg->nsects * sizeof(struct section_64) <= p + lc->cmdsize) {
+                const struct section_64 *sec = (const void *)(sg + 1);
+                for (uint32_t j = 0; j < sg->nsects; j++, sec++)
+                    if (!strncmp(sec->segname, segname, 16) && !strncmp(sec->sectname, sectname, 16)) return sec;
+            }
+        }
+        p += lc->cmdsize;
+    }
+    return NULL;
+}
+ISIM_GUEST_ABI static const void *d_getsectbynamefromheader(const void *mh, const char *segname, const char *sectname) {
+    (void)mh; (void)segname; (void)sectname;
+    return NULL;    /* legacy 32-bit headers are not used by x86_64 simulator binaries */
+}
+ISIM_GUEST_ABI static unsigned char d_NDR_record[64];
 ISIM_GUEST_ABI static int d_cond_init(struct d_cond *c, const void *attr) { (void)attr; c->sig = SIG_COND_INIT; cond_ready(c); return 0; }
 ISIM_GUEST_ABI static int d_cond_wait(struct d_cond *c, struct d_mutex *m) { mutex_ready(m); return d_errno(pthread_cond_wait(cond_ready(c), &m->host)); }
 ISIM_GUEST_ABI static int d_cond_timedwait(struct d_cond *c, struct d_mutex *m, const struct timespec *ts) { mutex_ready(m); return d_errno(pthread_cond_timedwait(cond_ready(c), &m->host, ts)); }
@@ -609,7 +651,7 @@ static const struct shim libsystem_table[] = {
     A("___stdinp", &d_stdinp), A("___stdoutp", &d_stdoutp), A("___stderrp", &d_stderrp),
     /* process & environment */
     P(exit), P(_exit), P(abort), P(atexit), { "___cxa_atexit", (void *)__cxa_atexit, "passthrough" }, A("_getenv", d_getenv), A("_setenv", d_setenv), I("_isim_environ_lock", isim_environ_lock), P(getpid), P(getuid), P(isatty), P(getpagesize), P(sleep), P(usleep), P(nanosleep),
-    A("_open", d_open), A("_openat", d_openat), A("_read", d_read), A("_write", d_write), P(close), P(lseek), P(ftruncate), P(fsync), P(access), P(unlink), P(readlink), P(symlink), P(link), P(getcwd), P(chdir), P(mkdir), P(rmdir), P(chmod), P(flock), P(umask), A("_unlinkat", d_unlinkat), A("_confstr", d_confstr), P(faccessat), P(mkdirat), A("_realpath$DARWIN_EXTSN", realpath), A("___memcpy_chk", d_memcpy_chk),
+    A("_open", d_open), A("_openat", d_openat), A("_open_dprotected_np", d_open_dprotected_np), A("_read", d_read), A("_write", d_write), P(close), P(lseek), P(ftruncate), P(fsync), P(access), P(unlink), P(readlink), P(symlink), P(link), P(getcwd), P(chdir), P(mkdir), P(rmdir), P(chmod), P(flock), P(umask), A("_unlinkat", d_unlinkat), A("_confstr", d_confstr), P(faccessat), P(mkdirat), A("_realpath$DARWIN_EXTSN", realpath), A("___memcpy_chk", d_memcpy_chk), A("___memmove_chk", d_memmove_chk), A("___memset_chk", d_memset_chk), A("___strncpy_chk", d_strncpy_chk), A("___snprintf_chk", d_snprintf_chk), A("_getsectbynamefromheader", d_getsectbynamefromheader), A("_getsectbynamefromheader_64", d_getsectbynamefromheader_64), A("_NDR_record", d_NDR_record),
     A("___error", d_error), A("__NSGetArgc", d_NSGetArgc), A("__NSGetArgv", d_NSGetArgv), A("__NSGetExecutablePath", d_NSGetExecutablePath), A("__NSGetEnviron", d_NSGetEnviron), A("_sysconf", d_sysconf),
     /* time */
     P(time), P(gettimeofday), P(localtime_r), P(gmtime_r), P(mktime), P(strftime), P(tzset), P(timegm),
