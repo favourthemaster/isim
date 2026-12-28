@@ -382,7 +382,7 @@ ISIM_GUEST_ABI static const void *d_getsectbynamefromheader(const void *mh, cons
     (void)mh; (void)segname; (void)sectname;
     return NULL;    /* legacy 32-bit headers are not used by x86_64 simulator binaries */
 }
-ISIM_GUEST_ABI static unsigned char d_NDR_record[64];
+static unsigned char d_NDR_record[64];
 ISIM_GUEST_ABI static int d_cond_init(struct d_cond *c, const void *attr) { (void)attr; c->sig = SIG_COND_INIT; cond_ready(c); return 0; }
 ISIM_GUEST_ABI static int d_cond_wait(struct d_cond *c, struct d_mutex *m) { mutex_ready(m); return d_errno(pthread_cond_wait(cond_ready(c), &m->host)); }
 ISIM_GUEST_ABI static int d_cond_timedwait(struct d_cond *c, struct d_mutex *m, const struct timespec *ts) { mutex_ready(m); return d_errno(pthread_cond_timedwait(cond_ready(c), &m->host, ts)); }
