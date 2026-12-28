@@ -624,11 +624,16 @@ static void shade_tile(void *ctx, uint32_t tile, int worker) {
     }
 }
 
-/* a vertex id of the draw's k-th vertex (index buffer, base vertex) */
-static uint32_t vertex_id(const isim_mtl_draw *d, uint32_t k) {
+/* the index buffer value of the draw's k-th vertex, or the vertexStart sequence if unindexed */
+static uint32_t vertex_index(const isim_mtl_draw *d, uint32_t k) {
     if (!d->index_size) return d->start + k;
-    uint32_t i = d->index_size == 2 ? rd16(d->indices + 2 * k) : rd32(d->indices + 4 * k);
-    return (uint32_t)((int64_t)i + d->base_vertex);
+    return d->index_size == 2 ? rd16(d->indices + 2 * k) : rd32(d->indices + 4 * k);
+}
+
+/* Metal ends a strip at the largest index of its type (0xffff / 0xffffffff) and starts a new
+ * one after it. Flutter Impeller's path tessellator relies on this to separate contours. */
+static int is_restart_index(const isim_mtl_draw *d, uint32_t i) {
+    return (d->index_size == 2 && i == 0xffffu) || (d->index_size == 4 && i == 0xffffffffu);
 }
 
 /* ---- a draw ---- */
@@ -649,8 +654,26 @@ void isim_mtl_draw_run(const isim_mtl_draw *d) {
     float gb = (float)((1 << 21) / (vmax > 1 ? vmax : 1));
     if (gb < 1) gb = 1;
 
+    int strips = d->index_size && (d->prim == 2 || d->prim == 4);
+    uint8_t *restart = strips ? calloc(d->count, 1) : NULL;
     uint32_t *ids = malloc(sizeof(uint32_t) * d->count);
-    for (uint32_t k = 0; k < d->count; k++) ids[k] = vertex_id(d, k);
+    uint32_t safe_id = 0;
+    int have_safe = 0;
+    for (uint32_t k = 0; k < d->count; k++) {
+        uint32_t idx = vertex_index(d, k);
+        if (strips && is_restart_index(d, idx)) {
+            restart[k] = 1;
+            ids[k] = 0;
+        } else {
+            ids[k] = (uint32_t)((int64_t)idx + d->base_vertex);
+            if (!have_safe) { safe_id = ids[k]; have_safe = 1; }
+        }
+    }
+    if (!have_safe) {
+        free(restart); free(ids);
+        return;
+    }
+    for (uint32_t k = 0; k < d->count; k++) if (restart && restart[k]) ids[k] = safe_id;
     /* the vertex function, for each of the draw's vertices of each instance */
     uint32_t total = d->count * d->instances;
     for (uint32_t k = 0; k < total; k++) vpool_add(&r.vp);
@@ -664,16 +687,37 @@ void isim_mtl_draw_run(const isim_mtl_draw *d) {
         switch (d->prim) {
         case 0: for (uint32_t k = 0; k < n; k++) setup_point(&r, first + k, prim_id++); break;
         case 1: for (uint32_t k = 0; k + 1 < n; k += 2) setup_line(&r, first + k, first + k + 1, prim_id++); break;
-        case 2: for (uint32_t k = 0; k + 1 < n; k++) setup_line(&r, first + k, first + k + 1, prim_id++); break;
+        case 2:
+            if (!restart) { for (uint32_t k = 0; k + 1 < n; k++) setup_line(&r, first + k, first + k + 1, prim_id++); break; }
+            for (uint32_t k = 0; k < n; ) {
+                while (k < n && restart[k]) k++;
+                uint32_t s = k;
+                while (k < n && !restart[k]) k++;
+                for (uint32_t q = s; q + 1 < k; q++) setup_line(&r, first + q, first + q + 1, prim_id++);
+            }
+            break;
         case 3: for (uint32_t k = 0; k + 2 < n; k += 3) clip_triangle(&r, first + k, first + k + 1, first + k + 2, prim_id++, gb); break;
         default:
-            for (uint32_t k = 0; k + 2 < n; k++) {   /* strips alternate their winding */
-                if (k & 1) clip_triangle(&r, first + k + 1, first + k, first + k + 2, prim_id++, gb);
-                else clip_triangle(&r, first + k, first + k + 1, first + k + 2, prim_id++, gb);
+            if (!restart) {
+                for (uint32_t k = 0; k + 2 < n; k++) {   /* strips alternate their winding */
+                    if (k & 1) clip_triangle(&r, first + k + 1, first + k, first + k + 2, prim_id++, gb);
+                    else clip_triangle(&r, first + k, first + k + 1, first + k + 2, prim_id++, gb);
+                }
+                break;
+            }
+            for (uint32_t k = 0; k < n; ) {
+                while (k < n && restart[k]) k++;
+                uint32_t s = k;
+                while (k < n && !restart[k]) k++;
+                for (uint32_t j = 0; s + j + 2 < k; j++) {
+                    if (j & 1) clip_triangle(&r, first + s + j + 1, first + s + j, first + s + j + 2, prim_id++, gb);
+                    else clip_triangle(&r, first + s + j, first + s + j + 1, first + s + j + 2, prim_id++, gb);
+                }
             }
             break;
         }
     }
+    free(restart);
     free(ids);
     if (r.nprims && r.sx0 <= r.sx1 && r.sy0 <= r.sy1) {
         /* bins: each tile lists the primitives that touch it, in order */
