@@ -573,8 +573,8 @@ static char **ct_files;
 static int ct_file_count, ct_file_cap;
 static void ct_file_substitute(FcPattern *pat, gpointer data) {
     (void)data;
-    const FcChar8 *fam = NULL;
-    if (FcPatternGetString(pat, FC_FAMILY, 0, &fam) != FcResultMatch || strncmp((const char *)fam, "isim-file-", 10)) return;
+    FcChar8 *fam = NULL;
+    if (FcPatternGetString(pat, FC_FAMILY, 0, &fam) != FcResultMatch || !fam || strncmp((const char *)fam, "isim-file-", 10)) return;
     int idx = atoi((const char *)fam + 10);
     pthread_mutex_lock(&ct_file_lock);
     const char *path = idx >= 0 && idx < ct_file_count ? ct_files[idx] : NULL;
