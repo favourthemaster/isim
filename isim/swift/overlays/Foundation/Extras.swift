@@ -921,3 +921,9 @@ extension URL {
     public static func writeBookmarkData(_ data: Data, to url: URL) throws { try NSURL.writeBookmarkData(data, to: url, options: 0) }
     public static func bookmarkData(withContentsOf url: URL) throws -> Data { try NSURL.bookmarkData(withContentsOf: url) }
 }
+
+// v0.36 ABI: NSString.init(stringLiteral: String) symbol (now the conformance uses StaticString).
+@_silgen_name("$sSo8NSStringC10FoundationE13stringLiteralABSS_tcfC")
+public func _isimLegacyNSStringStringLiteral(_ s: String) -> NSString {
+    return NSString(string: s)
+}
